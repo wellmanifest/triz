@@ -4,6 +4,7 @@ from __future__ import annotations
 import copy
 import json
 from pathlib import Path
+import sqlite3
 import subprocess
 import sys
 
@@ -15,6 +16,8 @@ sys.path.insert(0, str(SRC))
 
 from triz_standard import (  # noqa: E402
     SEPARATION_DIMENSIONS,
+    audit_autonomy_sqlite,
+    audit_signal_stream,
     bridge_signal,
     export_planfile_draft,
     list_signals,
@@ -24,6 +27,7 @@ from triz_standard import (  # noqa: E402
     load_principles,
     lookup_contradiction,
     recommend_separation,
+    render_agent_brief,
     render_markdown,
     validate_case,
     validate_catalog,
@@ -98,7 +102,7 @@ def test_all_10_pilot_cases_and_catalog_pass() -> None:
 def test_failure_bridge_and_signal_lookup() -> None:
     bridge = load_failure_bridge()
     signals = bridge["signals"]
-    assert len(signals) == 19
+    assert len(signals) == 31
     catalog_ids = {item["id"] for item in _read_json(ROOT / "examples" / "pilot-catalog.json")["cases"]}
 
     nolimits_codes = [c for c in signals if c.startswith("LIM-")]
@@ -107,6 +111,7 @@ def test_failure_bridge_and_signal_lookup() -> None:
     for code in signals:
         mapped = bridge_signal(code)
         assert mapped["schema"] == "wellmanifest.triz/signal-bridge/v1"
+        assert mapped["matched_via"] == "canonical"
         assert mapped["authority"] == "ADVISORY"
         assert mapped["matrix_lookup"]["found_in_matrix"] is True
         assert mapped["physical_separation"]["dimension"] in SEPARATION_DIMENSIONS
@@ -117,12 +122,69 @@ def test_failure_bridge_and_signal_lookup() -> None:
     assert normalized["code"] == "LIM-WORKTREE-004"
     assert normalized["matrix_lookup"]["key"] == "28:36"
 
+    # Alias resolution
+    alias_disk = bridge_signal("FIXOS-DISK")
+    assert alias_disk["code"] == "LIM-STORAGE-001"
+    assert alias_disk["matched_via"] == "alias"
+    alias_lease = bridge_signal("LEASE-EXPIRED")
+    assert alias_lease["code"] == "LEASE_EXPIRED_FLOOD"
+    assert alias_lease["matched_via"] == "alias"
+    alias_cc = bridge_signal("CC_OVER_LIMIT")
+    assert alias_cc["code"] == "CODE_COMPLEXITY_OVER_LIMIT"
+    assert alias_cc["matched_via"] == "alias"
+
     assert len(list_signals("nolimits")) == 10
-    assert len(list_signals("autonomy")) == 5
+    assert len(list_signals("autonomy")) == 17
     assert len(list_signals("maskservice")) == 4
 
     with pytest.raises(ValueError):
         bridge_signal("UNKNOWN_SIGNAL_CODE")
+
+
+def test_render_agent_brief_and_signal_audit(tmp_path: Path) -> None:
+    brief = render_agent_brief(
+        "CODE_COMPLEXITY_OVER_LIMIT",
+        target="scripts/check_stacknet_addressing.py::audit",
+        hotspots=["audit L144-L250: CC=40"],
+        invariants=["Keep every new helper <= 15"],
+    )
+    assert "Most TRIZ Guidance (`CODE_COMPLEXITY_OVER_LIMIT` · Authority: `ADVISORY`)" in brief
+    assert "Contradiction (`34:36`)" in brief
+    assert "`#35 Parameter changes`" in brief
+    assert "audit L144-L250: CC=40" in brief
+    assert "Keep every new helper <= 15" in brief
+
+    stream_audit = audit_signal_stream(
+        ["FIXOS-DISK", "WMX-WINDOW-LOAD-FAILED", "UNKNOWN_X"],
+        states=["awaiting_rule", "pending", "awaiting_rule"],
+    )
+    assert stream_audit["schema"] == "wellmanifest.triz/signal-audit/v1"
+    assert stream_audit["total"] == 3
+    assert stream_audit["mapped_count"] == 2
+    assert stream_audit["unmapped_count"] == 1
+    assert stream_audit["coverage_pct"] == 66.67
+    assert stream_audit["unmapped_codes"] == {"UNKNOWN_X": 1}
+    assert stream_audit["by_canonical_code"]["LIM-STORAGE-001"] == 1
+
+    db_path = tmp_path / "autonomy.sqlite"
+    with sqlite3.connect(db_path) as conn:
+        conn.execute("CREATE TABLE incidents (key TEXT PRIMARY KEY, observation TEXT NOT NULL, state TEXT NOT NULL)")
+        conn.execute(
+            "INSERT INTO incidents VALUES (?, ?, ?)",
+            ("k1", json.dumps({"code": "FIXOS-CPU", "source": "fixos"}), "awaiting_rule"),
+        )
+        conn.execute(
+            "INSERT INTO incidents VALUES (?, ?, ?)",
+            ("k2", json.dumps({"code": "WMX-WINDOW-LOAD-FAILED", "source": "willmux"}), "pending"),
+        )
+    db_audit = audit_autonomy_sqlite(db_path)
+    assert db_audit["total"] == 2
+    assert db_audit["mapped_count"] == 2
+    assert db_audit["coverage_pct"] == 100.0
+    assert db_audit["by_lane"] == {"deterministic_repair": 1, "code_repair": 1}
+
+    with pytest.raises(FileNotFoundError):
+        audit_autonomy_sqlite(tmp_path / "missing.sqlite")
 
 
 def test_fail_closed_negative_rules() -> None:
@@ -235,6 +297,33 @@ def test_cli_smoke(tmp_path: Path) -> None:
     )
     assert r_lsig.returncode == 0
     assert len(json.loads(r_lsig.stdout)) == 10
+
+    r_brief = subprocess.run(
+        [
+            sys.executable, "-m", "triz_standard", "render-brief",
+            "--code", "CC_OVER_LIMIT", "--target", "foo.py::bar", "--hotspot", "bar L10: CC=22",
+        ],
+        cwd=ROOT, env=env, capture_output=True, text=True, check=False,
+    )
+    assert r_brief.returncode == 0
+    assert "CODE_COMPLEXITY_OVER_LIMIT" in r_brief.stdout
+    assert "bar L10: CC=22" in r_brief.stdout
+
+    cli_db = tmp_path / "cli_autonomy.sqlite"
+    with sqlite3.connect(cli_db) as conn:
+        conn.execute("CREATE TABLE incidents (key TEXT PRIMARY KEY, observation TEXT NOT NULL, state TEXT NOT NULL)")
+        conn.execute(
+            "INSERT INTO incidents VALUES (?, ?, ?)",
+            ("c1", json.dumps({"code": "LEASE-EXPIRED"}), "awaiting_rule"),
+        )
+    r_audit = subprocess.run(
+        [sys.executable, "-m", "triz_standard", "audit-sqlite", str(cli_db)],
+        cwd=ROOT, env=env, capture_output=True, text=True, check=False,
+    )
+    assert r_audit.returncode == 0
+    audit_out = json.loads(r_audit.stdout)
+    assert audit_out["coverage_pct"] == 100.0
+    assert audit_out["by_canonical_code"] == {"LEASE_EXPIRED_FLOOD": 1}
 
     r_draft_bad = subprocess.run(
         [sys.executable, "-m", "triz_standard", "export-planfile-draft", str(bad_file)],

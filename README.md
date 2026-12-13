@@ -2,7 +2,7 @@
 
 **Normatywny standard i silnik „Mostu TRIZ” (Teoria Rozwiązywania Innowacyjnych Zadań) dla ekosystemu `wellmanifest/*`, projektów sprzętowo-programowych `maskservice/*` oraz pętli autonomicznych.**
 
-Status: `0.4.0` · Authority: **`ADVISORY`** (TRIZ systematyzuje i ukierunkowuje analizę sprzeczności; nigdy nie nadaje uprawnień wykonania ani merge'u).
+Status: `0.5.0` · Authority: **`ADVISORY`** (TRIZ systematyzuje i ukierunkowuje analizę sprzeczności; nigdy nie nadaje uprawnień wykonania ani merge'u).
 
 ## HOME vs ADOPT (macierz granic)
 
@@ -54,6 +54,10 @@ PYTHONPATH=src python3 -m triz_standard export-planfile-draft examples/case-04-m
 # 6. Mostowanie limitu NoLimits / sygnału UriBus / objawu Maskservice na Most TRIZ
 PYTHONPATH=src python3 -m triz_standard bridge-signal --code LIM-WORKTREE-004
 PYTHONPATH=src python3 -m triz_standard list-signals --category nolimits
+
+# 7. Zwięzły brief Mostu TRIZ dla agenta kodującego + audyt żywej bazy SQLite autonomii
+PYTHONPATH=src python3 -m triz_standard render-brief --code CODE_COMPLEXITY_OVER_LIMIT --target scripts/check_stacknet_addressing.py::audit
+PYTHONPATH=src python3 -m triz_standard audit-sqlite ~/.local/state/subactor/willman-observation-autonomy/controller/autonomy.sqlite
 ```
 
 ---
@@ -81,3 +85,5 @@ PYTHONPATH=src python3 -m triz_standard list-signals --category nolimits
 - [Specyfikacja normatywna (`SPEC.md`)](docs/information/SPEC.md)
 - [Przewodnik wdrożeniowy (`ADOPTION_GUIDE.md`)](docs/information/ADOPTION_GUIDE.md)
 - [Analiza pilotażowa `maskservice/*` i autonomii (`pilot-maskservice-and-autonomy.md`)](docs/analysis/pilot-maskservice-and-autonomy.md)
+- [Wpływ praktyczny na autonomię i wyniki A/B (`autonomy-impact-20261213.md`)](docs/analysis/autonomy-impact-20261213.md)
+- [Benchmark A/B 3-ramienny na `c2004` i `koru` (`ab-20261213-triz-autonomy/REPORT.md`)](docs/analysis/ab-20261213-triz-autonomy/REPORT.md)

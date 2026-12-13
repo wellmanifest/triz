@@ -1,0 +1,215 @@
+diff --git a/src/koru/autonomy/cycle/cycle_skip_conditions.py b/src/koru/autonomy/cycle/cycle_skip_conditions.py
+index 795a7a0d..84f55c32 100644
+--- a/src/koru/autonomy/cycle/cycle_skip_conditions.py
++++ b/src/koru/autonomy/cycle/cycle_skip_conditions.py
+@@ -333,84 +333,151 @@ def _diagnostics_fail_skip_result(
+     )
+ 
+ 
+-def _check_autopilot_skip_conditions(
+-    project: Path,
++def _queue_admission_skip_result(
+     queue_result: QueueLoopResult,
+-    state: AutoloopState,
+-    autopilot_action: str,
+-    autopilot_on_idle_only: bool,
+-    autopilot_skip_on_diagnostics_fail: bool,
+-    autopilot_skip_drive_idle_streak: int,
+-    autopilot_skip_statuses: str,
+-    diag_result: DiagnosticResult,
+-    topology_integration: bool,
+     cycle_telemetry: dict[str, Any],
+     _hp: callable,
+-) -> tuple[bool, str]:
+-    """Check if autopilot should be skipped and return (should_skip, skip_reason)."""
++) -> AutopilotPolicyDecision | None:
+     # Admission is an execution boundary, not an interactive prompt. Keep this
+     # ahead of promotion and stagnation, which may otherwise re-drive a denial.
+-    if getattr(queue_result, "autopilot_blocked", False) or queue_result.last_status in {
+-        "infrastructure_error", "planfile_error", "unsupported_executor",
+-        "claim_failed", "dry_run",
+-    }:
+-        cycle_telemetry["autopilot_skipped_queue_admission"] = True
+-        admission_reason = (
+-            getattr(queue_result, "last_message", "")
+-            or getattr(queue_result, "error", "")
+-            or "queue admission or infrastructure does not permit execution"
+-        )
+-        cycle_telemetry["autopilot_skipped_queue_admission_reason"] = admission_reason
+-        _hp("- autopilot skipped (queue_admission)")
+-        return AutopilotPolicyDecision.skip(
+-            "queue_admission",
+-            because=admission_reason,
+-            action_hint="resolve the queue blocker and re-evaluate admission",
+-        ).as_skip_tuple()
++    if not (
++        getattr(queue_result, "autopilot_blocked", False)
++        or queue_result.last_status
++        in {
++            "infrastructure_error",
++            "planfile_error",
++            "unsupported_executor",
++            "claim_failed",
++            "dry_run",
++        }
++    ):
++        return None
++    cycle_telemetry["autopilot_skipped_queue_admission"] = True
++    admission_reason = (
++        getattr(queue_result, "last_message", "")
++        or getattr(queue_result, "error", "")
++        or "queue admission or infrastructure does not permit execution"
++    )
++    cycle_telemetry["autopilot_skipped_queue_admission_reason"] = admission_reason
++    _hp("- autopilot skipped (queue_admission)")
++    return AutopilotPolicyDecision.skip(
++        "queue_admission",
++        because=admission_reason,
++        action_hint="resolve the queue blocker and re-evaluate admission",
++    )
++
+ 
++def _drive_budget_skip_result(
++    project: Path,
++    queue_result: QueueLoopResult,
++    cycle_telemetry: dict[str, Any],
++    _hp: callable,
++) -> AutopilotPolicyDecision | None:
+     ticket_id = _waiting_ticket_id(queue_result)
+-    if drive_budget_exhausted(project, ticket_id):
+-        cycle_telemetry["autopilot_skipped_drive_budget"] = True
+-        cycle_telemetry["drive_budget_ticket"] = ticket_id
+-        _hp(f"- autopilot skipped (drive_budget): {ticket_id}; repair required")
+-        return AutopilotPolicyDecision.skip(
+-            "drive_budget",
+-            because="three unverified drives or retry-state storage unavailable",
+-            action_hint="inspect execution and verification failures before an explicit retry reset",
+-        ).as_skip_tuple()
++    if not drive_budget_exhausted(project, ticket_id):
++        return None
++    cycle_telemetry["autopilot_skipped_drive_budget"] = True
++    cycle_telemetry["drive_budget_ticket"] = ticket_id
++    _hp(f"- autopilot skipped (drive_budget): {ticket_id}; repair required")
++    return AutopilotPolicyDecision.skip(
++        "drive_budget",
++        because="three unverified drives or retry-state storage unavailable",
++        action_hint="inspect execution and verification failures before an explicit retry reset",
++    )
++
+ 
+-    if not _is_topology_enabled(
++def _topology_skip_result(
++    project: Path,
++    topology_integration: bool,
++    _hp: callable,
++) -> AutopilotPolicyDecision | None:
++    if _is_topology_enabled(
+         project,
+         "autopilot:drive",
+         fallback=True,
+         enabled=topology_integration,
+     ):
+-        _hp("- autopilot skipped (autopilot:drive disabled in topology)")
+-        return AutopilotPolicyDecision.skip(
+-            "topology",
+-            because="autopilot:drive disabled in topology",
+-            action_hint="enable topology gate or switch profile",
+-        ).as_skip_tuple()
++        return None
++    _hp("- autopilot skipped (autopilot:drive disabled in topology)")
++    return AutopilotPolicyDecision.skip(
++        "topology",
++        because="autopilot:drive disabled in topology",
++        action_hint="enable topology gate or switch profile",
++    )
+ 
+-    if autopilot_action == "off":
+-        _hp("- autopilot action set to off, skipping")
+-        return AutopilotPolicyDecision.skip(
+-            "action_off",
+-            because="autopilot action explicitly set to off",
+-            action_hint="set --autopilot-action drive",
+-        ).as_skip_tuple()
+ 
+-    if (
++def _action_off_skip_result(
++    autopilot_action: str,
++    _hp: callable,
++) -> AutopilotPolicyDecision | None:
++    if autopilot_action != "off":
++        return None
++    _hp("- autopilot action set to off, skipping")
++    return AutopilotPolicyDecision.skip(
++        "action_off",
++        because="autopilot action explicitly set to off",
++        action_hint="set --autopilot-action drive",
++    )
++
++
++def _idle_only_skip_result(
++    project: Path,
++    queue_result: QueueLoopResult,
++    autopilot_on_idle_only: bool,
++    _hp: callable,
++) -> AutopilotPolicyDecision | None:
++    if not (
+         autopilot_on_idle_only
+         and queue_result.last_status != "idle"
+         and not _is_waiting_llm_ready_ticket(queue_result=queue_result, project=project)
+     ):
+-        _hp("- autopilot skipped (idle_only)")
+-        return AutopilotPolicyDecision.skip(
+-            "idle_only",
+-            because="autopilot_on_idle_only enabled while queue is non-idle",
+-            action_hint="wait for idle queue or disable idle-only mode",
+-        ).as_skip_tuple()
++        return None
++    _hp("- autopilot skipped (idle_only)")
++    return AutopilotPolicyDecision.skip(
++        "idle_only",
++        because="autopilot_on_idle_only enabled while queue is non-idle",
++        action_hint="wait for idle queue or disable idle-only mode",
++    )
++
++
++def _check_autopilot_skip_conditions(
++    project: Path,
++    queue_result: QueueLoopResult,
++    state: AutoloopState,
++    autopilot_action: str,
++    autopilot_on_idle_only: bool,
++    autopilot_skip_on_diagnostics_fail: bool,
++    autopilot_skip_drive_idle_streak: int,
++    autopilot_skip_statuses: str,
++    diag_result: DiagnosticResult,
++    topology_integration: bool,
++    cycle_telemetry: dict[str, Any],
++    _hp: callable,
++) -> tuple[bool, str]:
++    """Check if autopilot should be skipped and return (should_skip, skip_reason)."""
++    admission_skip = _queue_admission_skip_result(queue_result, cycle_telemetry, _hp)
++    if admission_skip is not None:
++        return admission_skip.as_skip_tuple()
++
++    drive_budget_skip = _drive_budget_skip_result(
++        project, queue_result, cycle_telemetry, _hp
++    )
++    if drive_budget_skip is not None:
++        return drive_budget_skip.as_skip_tuple()
++
++    topology_skip = _topology_skip_result(project, topology_integration, _hp)
++    if topology_skip is not None:
++        return topology_skip.as_skip_tuple()
++
++    action_off_skip = _action_off_skip_result(autopilot_action, _hp)
++    if action_off_skip is not None:
++        return action_off_skip.as_skip_tuple()
++
++    idle_only_skip = _idle_only_skip_result(
++        project, queue_result, autopilot_on_idle_only, _hp
++    )
++    if idle_only_skip is not None:
++        return idle_only_skip.as_skip_tuple()
+ 
+     diagnostics_skip = _diagnostics_fail_skip_result(
+         enabled=autopilot_skip_on_diagnostics_fail,

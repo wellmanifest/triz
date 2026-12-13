@@ -1,0 +1,12 @@
+Work only inside the current worktree directory. Do not commit, push, or modify files outside it.
+
+Ticket C2004-STACKNET-AUDIT-CC (maskservice/c2004):
+Reduce cyclomatic complexity of `audit` in `scripts/check_stacknet_addressing.py` from CC=40 to at most 15 by extracting cohesive helper functions. Preserve exact CLI exit codes, JSON findings schema, and addressing audit semantics.
+
+Target file: `scripts/check_stacknet_addressing.py`
+Target function: `audit` (must achieve cyclomatic complexity <= 15, and avoid pushing complexity > 15 into any new/modified helper function).
+Verify before finishing:
+  /home/tom/.pyenv/versions/3.12.0/bin/python3 -c "import pathlib; from radon.complexity import cc_visit; bs=[b for b in cc_visit(pathlib.Path('scripts/check_stacknet_addressing.py').read_text()) if b.name=='audit']; print([(b.name, b.complexity) for b in bs]); assert bs and bs[0].complexity <= 15"
+  PYTHONPATH=. /home/tom/.pyenv/versions/3.12.0/bin/python3 -m pytest -p no:wellmanifest_governance tests/test_stacknet_addressing_audit.py -q
+
+Do not modify test files. Reply exactly DONE when verification passes.

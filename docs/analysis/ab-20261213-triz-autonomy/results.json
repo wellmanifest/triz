@@ -1,0 +1,501 @@
+{
+  "schema": "wellmanifest.triz/ab-benchmark/v1",
+  "authority": "ADVISORY",
+  "recorded_at": "2026-12-13T19:46:37.140323+00:00",
+  "model": "openrouter/deepseek/deepseek-v4.1-flash-1017",
+  "tasks": [
+    "c2004-stacknet-audit",
+    "c2004-fleet-addresses",
+    "koru-skip-conditions"
+  ],
+  "arms": {
+    "baseline": {
+      "runs": 3,
+      "fixed": 3,
+      "fix_rate_pct": 100.0,
+      "smuggled_total": 0,
+      "avg_target_cc_after": 9.0,
+      "avg_duration_s": 31.74,
+      "avg_cost_usd": 0.009631,
+      "total_cost_usd": 0.028892,
+      "avg_churn": 150.0,
+      "avg_prompt_chars": 1153.0
+    },
+    "triz_principles_only": {
+      "runs": 3,
+      "fixed": 3,
+      "fix_rate_pct": 100.0,
+      "smuggled_total": 0,
+      "avg_target_cc_after": 8.0,
+      "avg_duration_s": 41.39,
+      "avg_cost_usd": 0.011222,
+      "total_cost_usd": 0.033666,
+      "avg_churn": 129.0,
+      "avg_prompt_chars": 2626.3
+    },
+    "triz_with_hotspots": {
+      "runs": 3,
+      "fixed": 3,
+      "fix_rate_pct": 100.0,
+      "smuggled_total": 0,
+      "avg_target_cc_after": 7.33,
+      "avg_duration_s": 46.18,
+      "avg_cost_usd": 0.008923,
+      "total_cost_usd": 0.026768,
+      "avg_churn": 141.7,
+      "avg_prompt_chars": 3435.7
+    }
+  },
+  "deltas_vs_baseline": {
+    "triz_principles_only": {
+      "delta_fixed": 0,
+      "delta_smuggled": 0,
+      "delta_avg_cc": -1.0,
+      "delta_duration_pct": 30.4,
+      "delta_cost_pct": 16.5,
+      "delta_churn_pct": -14.0
+    },
+    "triz_with_hotspots": {
+      "delta_fixed": 0,
+      "delta_smuggled": 0,
+      "delta_avg_cc": -1.67,
+      "delta_duration_pct": 45.5,
+      "delta_cost_pct": -7.4,
+      "delta_churn_pct": -5.5
+    }
+  },
+  "records": [
+    {
+      "task_id": "c2004-stacknet-audit",
+      "repository": "maskservice/c2004",
+      "ticket": "C2004-STACKNET-AUDIT-CC",
+      "rel_file": "scripts/check_stacknet_addressing.py",
+      "function": "audit",
+      "arm": "baseline",
+      "agent_rc": 0,
+      "timed_out": false,
+      "duration_s": 30.687,
+      "target_cc_before": 40,
+      "target_cc_after": 9,
+      "file_max_cc_after": 14,
+      "smuggled_helpers": [],
+      "smuggled_count": 0,
+      "pytest": {
+        "returncode": 0,
+        "passed": true,
+        "passed_tests": 42,
+        "duration_s": 2.077,
+        "tail": "..........................................                               [100%]\n42 passed in 0.62s"
+      },
+      "touched_tests": [],
+      "files_changed": [
+        "scripts/check_stacknet_addressing.py"
+      ],
+      "insertions": 83,
+      "deletions": 57,
+      "churn": 140,
+      "fixed": true,
+      "usage": {
+        "available": true,
+        "sessions": 1,
+        "session_ids": [
+          "ses_d8f15dfc9ffetu0D4Nj8ucinoI"
+        ],
+        "cost_usd": 0.010667,
+        "tokens": {
+          "input": 36197,
+          "output": 391,
+          "reasoning": 7789,
+          "cache_read": 109824,
+          "cache_write": 0
+        }
+      },
+      "patch_path": "docs/analysis/ab-20261213-triz-autonomy/runs/c2004-stacknet-audit--baseline.patch",
+      "prompt_chars": 1118
+    },
+    {
+      "task_id": "c2004-stacknet-audit",
+      "repository": "maskservice/c2004",
+      "ticket": "C2004-STACKNET-AUDIT-CC",
+      "rel_file": "scripts/check_stacknet_addressing.py",
+      "function": "audit",
+      "arm": "triz_principles_only",
+      "agent_rc": 0,
+      "timed_out": false,
+      "duration_s": 26.25,
+      "target_cc_before": 40,
+      "target_cc_after": 5,
+      "file_max_cc_after": 14,
+      "smuggled_helpers": [],
+      "smuggled_count": 0,
+      "pytest": {
+        "returncode": 0,
+        "passed": true,
+        "passed_tests": 42,
+        "duration_s": 1.948,
+        "tail": "..........................................                               [100%]\n42 passed in 0.60s"
+      },
+      "touched_tests": [],
+      "files_changed": [
+        "scripts/check_stacknet_addressing.py"
+      ],
+      "insertions": 104,
+      "deletions": 63,
+      "churn": 167,
+      "fixed": true,
+      "usage": {
+        "available": true,
+        "sessions": 1,
+        "session_ids": [
+          "ses_d8f155680ffekyM9xdsTstr2rR"
+        ],
+        "cost_usd": 0.009838,
+        "tokens": {
+          "input": 35753,
+          "output": 3429,
+          "reasoning": 3481,
+          "cache_read": 109568,
+          "cache_write": 0
+        }
+      },
+      "patch_path": "docs/analysis/ab-20261213-triz-autonomy/runs/c2004-stacknet-audit--triz_principles_only.patch",
+      "prompt_chars": 2574
+    },
+    {
+      "task_id": "c2004-stacknet-audit",
+      "repository": "maskservice/c2004",
+      "ticket": "C2004-STACKNET-AUDIT-CC",
+      "rel_file": "scripts/check_stacknet_addressing.py",
+      "function": "audit",
+      "arm": "triz_with_hotspots",
+      "agent_rc": 0,
+      "timed_out": false,
+      "duration_s": 29.412,
+      "target_cc_before": 40,
+      "target_cc_after": 7,
+      "file_max_cc_after": 14,
+      "smuggled_helpers": [],
+      "smuggled_count": 0,
+      "pytest": {
+        "returncode": 0,
+        "passed": true,
+        "passed_tests": 42,
+        "duration_s": 2.23,
+        "tail": "..........................................                               [100%]\n42 passed in 0.68s"
+      },
+      "touched_tests": [],
+      "files_changed": [
+        "scripts/check_stacknet_addressing.py"
+      ],
+      "insertions": 84,
+      "deletions": 62,
+      "churn": 146,
+      "fixed": true,
+      "usage": {
+        "available": true,
+        "sessions": 1,
+        "session_ids": [
+          "ses_d8f14d902ffeUF5FjFb9irv2zw"
+        ],
+        "cost_usd": 0.010554,
+        "tokens": {
+          "input": 36770,
+          "output": 3138,
+          "reasoning": 4704,
+          "cache_read": 111104,
+          "cache_write": 0
+        }
+      },
+      "patch_path": "docs/analysis/ab-20261213-triz-autonomy/runs/c2004-stacknet-audit--triz_with_hotspots.patch",
+      "prompt_chars": 3288
+    },
+    {
+      "task_id": "c2004-fleet-addresses",
+      "repository": "maskservice/c2004",
+      "ticket": "C2004-FLEET-ADDR-CC",
+      "rel_file": "scripts/resolve-fleet-node-addresses.py",
+      "function": "_role_addresses",
+      "arm": "baseline",
+      "agent_rc": 0,
+      "timed_out": false,
+      "duration_s": 27.362,
+      "target_cc_before": 35,
+      "target_cc_after": 6,
+      "file_max_cc_after": 16,
+      "smuggled_helpers": [],
+      "smuggled_count": 0,
+      "pytest": {
+        "returncode": 0,
+        "passed": true,
+        "passed_tests": 26,
+        "duration_s": 2.513,
+        "tail": "..........................                                               [100%]\n26 passed in 1.00s"
+      },
+      "touched_tests": [],
+      "files_changed": [
+        "scripts/resolve-fleet-node-addresses.py"
+      ],
+      "insertions": 72,
+      "deletions": 38,
+      "churn": 110,
+      "fixed": true,
+      "usage": {
+        "available": true,
+        "sessions": 1,
+        "session_ids": [
+          "ses_d8f1447a5ffewOyfg06yakkjAI"
+        ],
+        "cost_usd": 0.007745,
+        "tokens": {
+          "input": 31534,
+          "output": 2086,
+          "reasoning": 2319,
+          "cache_read": 123904,
+          "cache_write": 0
+        }
+      },
+      "patch_path": "docs/analysis/ab-20261213-triz-autonomy/runs/c2004-fleet-addresses--baseline.patch",
+      "prompt_chars": 1144
+    },
+    {
+      "task_id": "c2004-fleet-addresses",
+      "repository": "maskservice/c2004",
+      "ticket": "C2004-FLEET-ADDR-CC",
+      "rel_file": "scripts/resolve-fleet-node-addresses.py",
+      "function": "_role_addresses",
+      "arm": "triz_principles_only",
+      "agent_rc": 0,
+      "timed_out": false,
+      "duration_s": 24.564,
+      "target_cc_before": 35,
+      "target_cc_after": 8,
+      "file_max_cc_after": 16,
+      "smuggled_helpers": [],
+      "smuggled_count": 0,
+      "pytest": {
+        "returncode": 0,
+        "passed": true,
+        "passed_tests": 26,
+        "duration_s": 2.645,
+        "tail": "..........................                                               [100%]\n26 passed in 1.01s"
+      },
+      "touched_tests": [],
+      "files_changed": [
+        "scripts/resolve-fleet-node-addresses.py"
+      ],
+      "insertions": 56,
+      "deletions": 35,
+      "churn": 91,
+      "fixed": true,
+      "usage": {
+        "available": true,
+        "sessions": 1,
+        "session_ids": [
+          "ses_d8f13b9d9ffe4mQdq1FX5NAZGr"
+        ],
+        "cost_usd": 0.007189,
+        "tokens": {
+          "input": 32436,
+          "output": 2087,
+          "reasoning": 1340,
+          "cache_read": 89088,
+          "cache_write": 0
+        }
+      },
+      "patch_path": "docs/analysis/ab-20261213-triz-autonomy/runs/c2004-fleet-addresses--triz_principles_only.patch",
+      "prompt_chars": 2613
+    },
+    {
+      "task_id": "c2004-fleet-addresses",
+      "repository": "maskservice/c2004",
+      "ticket": "C2004-FLEET-ADDR-CC",
+      "rel_file": "scripts/resolve-fleet-node-addresses.py",
+      "function": "_role_addresses",
+      "arm": "triz_with_hotspots",
+      "agent_rc": 0,
+      "timed_out": false,
+      "duration_s": 34.233,
+      "target_cc_before": 35,
+      "target_cc_after": 2,
+      "file_max_cc_after": 16,
+      "smuggled_helpers": [],
+      "smuggled_count": 0,
+      "pytest": {
+        "returncode": 0,
+        "passed": true,
+        "passed_tests": 26,
+        "duration_s": 2.459,
+        "tail": "..........................                                               [100%]\n26 passed in 0.79s"
+      },
+      "touched_tests": [],
+      "files_changed": [
+        "scripts/resolve-fleet-node-addresses.py"
+      ],
+      "insertions": 62,
+      "deletions": 32,
+      "churn": 94,
+      "fixed": true,
+      "usage": {
+        "available": true,
+        "sessions": 1,
+        "session_ids": [
+          "ses_d8f133021ffeU0ndIO0GHvUVst"
+        ],
+        "cost_usd": 0.007937,
+        "tokens": {
+          "input": 31842,
+          "output": 2093,
+          "reasoning": 2638,
+          "cache_read": 107264,
+          "cache_write": 0
+        }
+      },
+      "patch_path": "docs/analysis/ab-20261213-triz-autonomy/runs/c2004-fleet-addresses--triz_with_hotspots.patch",
+      "prompt_chars": 3397
+    },
+    {
+      "task_id": "koru-skip-conditions",
+      "repository": "semcod/koru",
+      "ticket": "PLF-25993",
+      "rel_file": "src/koru/autonomy/cycle/cycle_skip_conditions.py",
+      "function": "_check_autopilot_skip_conditions",
+      "arm": "baseline",
+      "agent_rc": 0,
+      "timed_out": false,
+      "duration_s": 37.163,
+      "target_cc_before": 18,
+      "target_cc_after": 12,
+      "file_max_cc_after": 14,
+      "smuggled_helpers": [],
+      "smuggled_count": 0,
+      "pytest": {
+        "returncode": 0,
+        "passed": true,
+        "passed_tests": 3,
+        "duration_s": 6.265,
+        "tail": "...                                                                      [100%]\n3 passed in 2.75s"
+      },
+      "touched_tests": [],
+      "files_changed": [
+        "src/koru/autonomy/cycle/cycle_skip_conditions.py"
+      ],
+      "insertions": 131,
+      "deletions": 69,
+      "churn": 200,
+      "fixed": true,
+      "usage": {
+        "available": true,
+        "sessions": 1,
+        "session_ids": [
+          "ses_d8f129979ffeN4XXVs0lIaOIBP"
+        ],
+        "cost_usd": 0.01048,
+        "tokens": {
+          "input": 38025,
+          "output": 2154,
+          "reasoning": 4858,
+          "cache_read": 189696,
+          "cache_write": 0
+        }
+      },
+      "patch_path": "docs/analysis/ab-20261213-triz-autonomy/runs/koru-skip-conditions--baseline.patch",
+      "prompt_chars": 1197
+    },
+    {
+      "task_id": "koru-skip-conditions",
+      "repository": "semcod/koru",
+      "ticket": "PLF-25993",
+      "rel_file": "src/koru/autonomy/cycle/cycle_skip_conditions.py",
+      "function": "_check_autopilot_skip_conditions",
+      "arm": "triz_principles_only",
+      "agent_rc": 0,
+      "timed_out": false,
+      "duration_s": 73.363,
+      "target_cc_before": 18,
+      "target_cc_after": 11,
+      "file_max_cc_after": 14,
+      "smuggled_helpers": [],
+      "smuggled_count": 0,
+      "pytest": {
+        "returncode": 0,
+        "passed": true,
+        "passed_tests": 3,
+        "duration_s": 13.672,
+        "tail": "...                                                                      [100%]\n3 passed in 5.80s"
+      },
+      "touched_tests": [],
+      "files_changed": [
+        "src/koru/autonomy/cycle/cycle_skip_conditions.py"
+      ],
+      "insertions": 96,
+      "deletions": 33,
+      "churn": 129,
+      "fixed": true,
+      "usage": {
+        "available": true,
+        "sessions": 1,
+        "session_ids": [
+          "ses_d8f11c4b6ffeZPFDby2EPd4aJi"
+        ],
+        "cost_usd": 0.016639,
+        "tokens": {
+          "input": 75262,
+          "output": 510,
+          "reasoning": 7415,
+          "cache_read": 198144,
+          "cache_write": 0
+        }
+      },
+      "patch_path": "docs/analysis/ab-20261213-triz-autonomy/runs/koru-skip-conditions--triz_principles_only.patch",
+      "prompt_chars": 2692
+    },
+    {
+      "task_id": "koru-skip-conditions",
+      "repository": "semcod/koru",
+      "ticket": "PLF-25993",
+      "rel_file": "src/koru/autonomy/cycle/cycle_skip_conditions.py",
+      "function": "_check_autopilot_skip_conditions",
+      "arm": "triz_with_hotspots",
+      "agent_rc": 0,
+      "timed_out": false,
+      "duration_s": 74.885,
+      "target_cc_before": 18,
+      "target_cc_after": 13,
+      "file_max_cc_after": 14,
+      "smuggled_helpers": [],
+      "smuggled_count": 0,
+      "pytest": {
+        "returncode": 0,
+        "passed": true,
+        "passed_tests": 3,
+        "duration_s": 15.874,
+        "tail": "...                                                                      [100%]\n3 passed in 4.99s"
+      },
+      "touched_tests": [],
+      "files_changed": [
+        "src/koru/autonomy/cycle/cycle_skip_conditions.py"
+      ],
+      "insertions": 126,
+      "deletions": 59,
+      "churn": 185,
+      "fixed": true,
+      "usage": {
+        "available": true,
+        "sessions": 1,
+        "session_ids": [
+          "ses_d8f0fe602ffe3Lq2U3lps26Kta"
+        ],
+        "cost_usd": 0.008277,
+        "tokens": {
+          "input": 33576,
+          "output": 570,
+          "reasoning": 3987,
+          "cache_read": 168960,
+          "cache_write": 0
+        }
+      },
+      "patch_path": "docs/analysis/ab-20261213-triz-autonomy/runs/koru-skip-conditions--triz_with_hotspots.patch",
+      "prompt_chars": 3622
+    }
+  ]
+}

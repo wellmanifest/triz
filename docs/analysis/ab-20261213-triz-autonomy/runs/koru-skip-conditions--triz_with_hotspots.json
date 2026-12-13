@@ -1,0 +1,48 @@
+{
+  "task_id": "koru-skip-conditions",
+  "repository": "semcod/koru",
+  "ticket": "PLF-25993",
+  "rel_file": "src/koru/autonomy/cycle/cycle_skip_conditions.py",
+  "function": "_check_autopilot_skip_conditions",
+  "arm": "triz_with_hotspots",
+  "agent_rc": 0,
+  "timed_out": false,
+  "duration_s": 74.885,
+  "target_cc_before": 18,
+  "target_cc_after": 13,
+  "file_max_cc_after": 14,
+  "smuggled_helpers": [],
+  "smuggled_count": 0,
+  "pytest": {
+    "returncode": 0,
+    "passed": true,
+    "passed_tests": 3,
+    "duration_s": 15.874,
+    "tail": "...                                                                      [100%]\n3 passed in 4.99s"
+  },
+  "touched_tests": [],
+  "files_changed": [
+    "src/koru/autonomy/cycle/cycle_skip_conditions.py"
+  ],
+  "insertions": 126,
+  "deletions": 59,
+  "churn": 185,
+  "fixed": true,
+  "usage": {
+    "available": true,
+    "sessions": 1,
+    "session_ids": [
+      "ses_d8f0fe602ffe3Lq2U3lps26Kta"
+    ],
+    "cost_usd": 0.008277,
+    "tokens": {
+      "input": 33576,
+      "output": 570,
+      "reasoning": 3987,
+      "cache_read": 168960,
+      "cache_write": 0
+    }
+  },
+  "patch_path": "docs/analysis/ab-20261213-triz-autonomy/runs/koru-skip-conditions--triz_with_hotspots.patch",
+  "prompt_chars": 3622
+}

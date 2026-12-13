@@ -1,0 +1,48 @@
+{
+  "task_id": "c2004-stacknet-audit",
+  "repository": "maskservice/c2004",
+  "ticket": "C2004-STACKNET-AUDIT-CC",
+  "rel_file": "scripts/check_stacknet_addressing.py",
+  "function": "audit",
+  "arm": "baseline",
+  "agent_rc": 0,
+  "timed_out": false,
+  "duration_s": 30.687,
+  "target_cc_before": 40,
+  "target_cc_after": 9,
+  "file_max_cc_after": 14,
+  "smuggled_helpers": [],
+  "smuggled_count": 0,
+  "pytest": {
+    "returncode": 0,
+    "passed": true,
+    "passed_tests": 42,
+    "duration_s": 2.077,
+    "tail": "..........................................                               [100%]\n42 passed in 0.62s"
+  },
+  "touched_tests": [],
+  "files_changed": [
+    "scripts/check_stacknet_addressing.py"
+  ],
+  "insertions": 83,
+  "deletions": 57,
+  "churn": 140,
+  "fixed": true,
+  "usage": {
+    "available": true,
+    "sessions": 1,
+    "session_ids": [
+      "ses_d8f15dfc9ffetu0D4Nj8ucinoI"
+    ],
+    "cost_usd": 0.010667,
+    "tokens": {
+      "input": 36197,
+      "output": 391,
+      "reasoning": 7789,
+      "cache_read": 109824,
+      "cache_write": 0
+    }
+  },
+  "patch_path": "docs/analysis/ab-20261213-triz-autonomy/runs/c2004-stacknet-audit--baseline.patch",
+  "prompt_chars": 1118
+}

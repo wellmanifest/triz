@@ -1,0 +1,12 @@
+Work only inside the current worktree directory. Do not commit, push, or modify files outside it.
+
+Ticket C2004-FLEET-ADDR-CC (maskservice/c2004):
+Reduce cyclomatic complexity of `_role_addresses` in `scripts/resolve-fleet-node-addresses.py` from CC=35 to at most 15 by extracting cohesive helper functions. Preserve all fleet node addressing resolution, fallback rules, and CLI behavior.
+
+Target file: `scripts/resolve-fleet-node-addresses.py`
+Target function: `_role_addresses` (must achieve cyclomatic complexity <= 15, and avoid pushing complexity > 15 into any new/modified helper function).
+Verify before finishing:
+  /home/tom/.pyenv/versions/3.12.0/bin/python3 -c "import pathlib; from radon.complexity import cc_visit; bs=[b for b in cc_visit(pathlib.Path('scripts/resolve-fleet-node-addresses.py').read_text()) if b.name=='_role_addresses']; print([(b.name, b.complexity) for b in bs]); assert bs and bs[0].complexity <= 15"
+  PYTHONPATH=. /home/tom/.pyenv/versions/3.12.0/bin/python3 -m pytest -p no:wellmanifest_governance tests/test_fleet_node_addresses.py -q
+
+Do not modify test files. Reply exactly DONE when verification passes.

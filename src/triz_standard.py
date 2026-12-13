@@ -2,10 +2,12 @@
 from __future__ import annotations
 
 import argparse
+from collections import Counter
 from functools import lru_cache
 import json
 from pathlib import Path
 import re
+import sqlite3
 import sys
 from typing import Any
 
@@ -16,6 +18,7 @@ CASE_SCHEMA = "wellmanifest.triz/case/v1"
 CATALOG_SCHEMA = "wellmanifest.triz/pilot-catalog/v1"
 FAILURE_BRIDGE_SCHEMA = "wellmanifest.triz/failure-bridge/v1"
 SIGNAL_BRIDGE_RESULT_SCHEMA = "wellmanifest.triz/signal-bridge/v1"
+AUDIT_RESULT_SCHEMA = "wellmanifest.triz/signal-audit/v1"
 CASE_ID_RE = re.compile(r"^triz-[a-z0-9-]+$")
 DOMAINS = {"textbook", "maskservice", "autonomy", "governance", "ux"}
 TRACKS = {"textbook", "maskservice", "autonomy"}
@@ -500,23 +503,34 @@ def list_signals(category: str | None = None) -> list[dict[str, Any]]:
             "separation_dimension": entry["separation_dimension"],
             "recommended_lane": entry["recommended_lane"],
             "remediation_ref": entry["remediation_ref"],
+            "aliases": list(entry.get("aliases", [])),
             "related_pilots": list(entry.get("related_pilots", [])),
         })
     return items
 
 
 def bridge_signal(code: str) -> dict[str, Any]:
-    """Map an operational limit or failure code to Most TRIZ matrix and separation guidance."""
+    """Map an operational limit or failure code (or alias) to Most TRIZ guidance."""
     if not isinstance(code, str) or not code.strip():
         raise ValueError("signal code must be a non-blank string")
     bridge = load_failure_bridge()
     signals: dict[str, Any] = bridge.get("signals", {})
     norm_target = _normalize_signal_key(code)
     matched_code: str | None = None
+    matched_via = "canonical"
     for candidate in signals:
         if _normalize_signal_key(candidate) == norm_target:
             matched_code = candidate
             break
+    if matched_code is None:
+        for candidate, entry in signals.items():
+            for alias in entry.get("aliases", []):
+                if _normalize_signal_key(str(alias)) == norm_target:
+                    matched_code = candidate
+                    matched_via = "alias"
+                    break
+            if matched_code is not None:
+                break
     if matched_code is None:
         raise ValueError(f"unknown failure signal {code!r}")
 
@@ -529,6 +543,9 @@ def bridge_signal(code: str) -> dict[str, Any]:
     return {
         "schema": SIGNAL_BRIDGE_RESULT_SCHEMA,
         "code": matched_code,
+        "input_code": code,
+        "matched_via": matched_via,
+        "aliases": list(entry.get("aliases", [])),
         "category": entry["category"],
         "title": entry["title"],
         "recommended_lane": entry["recommended_lane"],
@@ -539,6 +556,120 @@ def bridge_signal(code: str) -> dict[str, Any]:
         "physical_separation": separation,
         "authority": "ADVISORY",
     }
+
+
+def render_agent_brief(
+    code: str,
+    *,
+    target: str | None = None,
+    hotspots: list[str] | None = None,
+    invariants: list[str] | None = None,
+) -> str:
+    """Render a compact zero-LLM Most TRIZ advisory brief for autonomous coding/repair agents."""
+    mapped = bridge_signal(code)
+    lookup = mapped["matrix_lookup"]
+    sep = mapped["physical_separation"]
+    imp = lookup["improving"]
+    wrs = lookup["worsening"]
+    lines = [
+        f"## Most TRIZ Guidance (`{mapped['code']}` · Authority: `ADVISORY`)",
+        f"- **Contradiction (`{lookup['key']}`):** improve `#{imp['id']} {imp['name_en']}` without worsening `#{wrs['id']} {wrs['name_en']}`.",
+        f"- **IFR / Direction:** {mapped['summary']}",
+        f"- **Physical Separation (`{sep['dimension']}` — {sep['name_en']}):** {sep['summary_pl']}",
+    ]
+    if target:
+        lines.append(f"- **Target:** `{target}`")
+    lines.append("- **Patent-Frequency Top Principles (consider in this exact order before editing):**")
+    for p in lookup.get("principles", []):
+        lines.append(f"  - `#{p['id']} {p['name_en']}`: {p['software_pattern']}")
+    if hotspots:
+        lines.append("- **Project Reality Hotspots:**")
+        for hs in hotspots:
+            lines.append(f"  - {hs}")
+    if invariants:
+        lines.append("- **Structural Invariants:**")
+        for inv in invariants:
+            lines.append(f"  - {inv}")
+    lines.append(f"- **Recommended Autonomy Lane:** `{mapped['recommended_lane']}` (`{mapped['remediation_ref']}`)")
+    return "\n".join(lines)
+
+
+def audit_signal_stream(
+    codes: list[str],
+    *,
+    states: list[str] | None = None,
+) -> dict[str, Any]:
+    """Compute Most TRIZ mapping coverage, lanes, contradictions, and top principles for a stream of signal codes."""
+    mapped_count = 0
+    unmapped_count = 0
+    unmapped_codes: Counter[str] = Counter()
+    by_canonical: Counter[str] = Counter()
+    by_lane: Counter[str] = Counter()
+    by_contradiction: Counter[str] = Counter()
+    by_state: Counter[str] = Counter()
+    principle_hits: Counter[str] = Counter()
+    distinct_raw: set[str] = set()
+
+    for idx, raw_code in enumerate(codes):
+        code_str = str(raw_code or "").strip()
+        if states and idx < len(states):
+            by_state[str(states[idx] or "unknown")] += 1
+        if not code_str:
+            unmapped_count += 1
+            unmapped_codes["<empty>"] += 1
+            continue
+        distinct_raw.add(code_str)
+        try:
+            res = bridge_signal(code_str)
+        except ValueError:
+            unmapped_count += 1
+            unmapped_codes[code_str] += 1
+            continue
+        mapped_count += 1
+        by_canonical[res["code"]] += 1
+        by_lane[res["recommended_lane"]] += 1
+        by_contradiction[res["matrix_lookup"]["key"]] += 1
+        for p in res["matrix_lookup"].get("principles", []):
+            principle_hits[f"#{p['id']} {p['name_en']}"] += 1
+
+    total = mapped_count + unmapped_count
+    coverage_pct = round(100.0 * mapped_count / total, 2) if total else 0.0
+    return {
+        "schema": AUDIT_RESULT_SCHEMA,
+        "authority": "ADVISORY",
+        "total": total,
+        "distinct_raw_codes": len(distinct_raw),
+        "mapped_count": mapped_count,
+        "unmapped_count": unmapped_count,
+        "coverage_pct": coverage_pct,
+        "unmapped_codes": dict(unmapped_codes.most_common()),
+        "by_canonical_code": dict(by_canonical.most_common()),
+        "by_lane": dict(by_lane.most_common()),
+        "by_contradiction": dict(by_contradiction.most_common()),
+        "by_state": dict(by_state.most_common()),
+        "top_principles": dict(principle_hits.most_common(10)),
+    }
+
+
+def audit_autonomy_sqlite(db_path: Path) -> dict[str, Any]:
+    """Read an autonomy SQLite incidents table read-only and compute Most TRIZ signal coverage."""
+    resolved = Path(db_path).expanduser().resolve()
+    if not resolved.is_file():
+        raise FileNotFoundError(f"SQLite file not found: {resolved}")
+    codes: list[str] = []
+    states: list[str] = []
+    with sqlite3.connect(f"file:{resolved}?mode=ro", uri=True, timeout=5.0) as conn:
+        rows = conn.execute("SELECT state, observation FROM incidents").fetchall()
+    for state, obs_raw in rows:
+        states.append(str(state or "unknown"))
+        try:
+            obs = json.loads(obs_raw) if isinstance(obs_raw, str) else {}
+        except json.JSONDecodeError:
+            obs = {}
+        codes.append(str((obs or {}).get("code") or ""))
+    report = audit_signal_stream(codes, states=states)
+    report["db_path"] = str(resolved)
+    return report
 
 
 def _cli(argv: list[str] | None = None) -> int:
@@ -572,6 +703,15 @@ def _cli(argv: list[str] | None = None) -> int:
 
     p_lsig = sub.add_parser("list-signals", help="List failure bridge signal mappings")
     p_lsig.add_argument("--category", choices=("nolimits", "autonomy", "maskservice"), default=None)
+
+    p_brief = sub.add_parser("render-brief", help="Render a compact Most TRIZ advisory brief for autonomous agents")
+    p_brief.add_argument("--code", required=True, help="Signal or alias code (e.g., CODE_COMPLEXITY_OVER_LIMIT)")
+    p_brief.add_argument("--target", default=None, help="Optional file/function target label")
+    p_brief.add_argument("--hotspot", action="append", default=[], help="Optional AST/telemetry hotspot line")
+    p_brief.add_argument("--invariant", action="append", default=[], help="Optional structural invariant line")
+
+    p_audit = sub.add_parser("audit-sqlite", help="Audit autonomy SQLite incidents coverage against failure_bridge.json")
+    p_audit.add_argument("path", type=Path, help="Path to autonomy.sqlite")
 
     args = parser.parse_args(argv)
 
@@ -638,6 +778,28 @@ def _cli(argv: list[str] | None = None) -> int:
         return 0
     if args.command == "list-signals":
         print(json.dumps(list_signals(args.category), indent=2, ensure_ascii=False))
+        return 0
+    if args.command == "render-brief":
+        try:
+            print(
+                render_agent_brief(
+                    args.code,
+                    target=args.target,
+                    hotspots=args.hotspot or None,
+                    invariants=args.invariant or None,
+                )
+            )
+        except ValueError as exc:
+            print(json.dumps({"ok": False, "error": str(exc)}, indent=2, ensure_ascii=False), file=sys.stderr)
+            return 1
+        return 0
+    if args.command == "audit-sqlite":
+        try:
+            report = audit_autonomy_sqlite(args.path)
+        except (FileNotFoundError, sqlite3.Error, ValueError) as exc:
+            print(json.dumps({"ok": False, "error": str(exc)}, indent=2, ensure_ascii=False), file=sys.stderr)
+            return 1
+        print(json.dumps(report, indent=2, ensure_ascii=False))
         return 0
     return 2
 

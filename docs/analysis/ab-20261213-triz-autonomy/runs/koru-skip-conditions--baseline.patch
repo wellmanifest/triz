@@ -1,0 +1,232 @@
+diff --git a/src/koru/autonomy/cycle/cycle_skip_conditions.py b/src/koru/autonomy/cycle/cycle_skip_conditions.py
+index 795a7a0d..fa633ddd 100644
+--- a/src/koru/autonomy/cycle/cycle_skip_conditions.py
++++ b/src/koru/autonomy/cycle/cycle_skip_conditions.py
+@@ -333,6 +333,116 @@ def _diagnostics_fail_skip_result(
+     )
+ 
+ 
++def _queue_admission_skip_result(
++    *,
++    queue_result: QueueLoopResult,
++    cycle_telemetry: dict[str, Any],
++    _hp: callable,
++) -> tuple[bool, str] | None:
++    # Admission is an execution boundary, not an interactive prompt. Keep this
++    # ahead of promotion and stagnation, which may otherwise re-drive a denial.
++    blocked = getattr(queue_result, "autopilot_blocked", False)
++    bad_status = queue_result.last_status in {
++        "infrastructure_error", "planfile_error", "unsupported_executor",
++        "claim_failed", "dry_run",
++    }
++    if not (blocked or bad_status):
++        return None
++    cycle_telemetry["autopilot_skipped_queue_admission"] = True
++    admission_reason = (
++        getattr(queue_result, "last_message", "")
++        or getattr(queue_result, "error", "")
++        or "queue admission or infrastructure does not permit execution"
++    )
++    cycle_telemetry["autopilot_skipped_queue_admission_reason"] = admission_reason
++    _hp("- autopilot skipped (queue_admission)")
++    return AutopilotPolicyDecision.skip(
++        "queue_admission",
++        because=admission_reason,
++        action_hint="resolve the queue blocker and re-evaluate admission",
++    ).as_skip_tuple()
++
++
++def _idle_or_chat_activity_skip_result(
++    *,
++    project: Path,
++    queue_result: QueueLoopResult,
++    state: AutoloopState,
++    autopilot_skip_drive_idle_streak: int,
++    cycle_telemetry: dict[str, Any],
++    _hp: callable,
++) -> AutopilotPolicyDecision | None:
++    if _should_skip_for_idle_streak(
++        queue_result=queue_result,
++        state=state,
++        autopilot_skip_drive_idle_streak=autopilot_skip_drive_idle_streak,
++    ):
++        _hp(
++            "- autopilot skipped "
++            f"(idle_streak_{state.stagnation_streak}>={autopilot_skip_drive_idle_streak})",
++        )
++        state.telemetry_autopilot_idle_streak_skips += 1
++        cycle_telemetry["autopilot_skipped_idle_streak"] = True
++        return AutopilotPolicyDecision.skip(
++            "idle_streak",
++            because=(
++                "idle streak exceeded configured threshold "
++                f"({state.stagnation_streak}>={autopilot_skip_drive_idle_streak})"
++            ),
++            action_hint="backoff and re-check queue next cycle",
++        )
++
++    if _is_waiting_llm_ready_ticket(queue_result=queue_result, project=project):
++        if _skip_due_to_recent_chat_activity(
++            project=project,
++            queue_result=queue_result,
++            state=state,
++            cycle_telemetry=cycle_telemetry,
++            _hp=_hp,
++        ):
++            return AutopilotPolicyDecision.skip(
++                "chat_activity",
++                because="recent chat activity is inside cooldown window",
++                action_hint="wait for cooldown expiration",
++            )
++    return None
++
++
++def _stuck_status_skip_outcome(
++    *,
++    project: Path,
++    queue_result: QueueLoopResult,
++    state: AutoloopState,
++    autopilot_skip_statuses: str,
++    cycle_telemetry: dict[str, Any],
++    _hp: callable,
++) -> tuple[bool, str] | None:
++    if not _is_stuck_status_skip_candidate(
++        queue_result=queue_result,
++        state=state,
++        autopilot_skip_statuses=autopilot_skip_statuses,
++    ):
++        return None
++    if _autopromote_waiting_ticket_llm_ready(
++        project,
++        queue_result,
++        llm_ready_promotion_telemetry=cycle_telemetry,
++        _hp=_hp,
++    ):
++        _hp(
++            "- autopilot not skipped "
++            f"(auto llm-ready, streak={state.stagnation_streak})",
++        )
++        return False, ""
++    return _handle_stuck_status_skip_candidate(
++        project=project,
++        queue_result=queue_result,
++        state=state,
++        stuck_status_telemetry=cycle_telemetry,
++        _hp=_hp,
++    )
++
++
+ def _check_autopilot_skip_conditions(
+     project: Path,
+     queue_result: QueueLoopResult,
+@@ -348,25 +458,13 @@ def _check_autopilot_skip_conditions(
+     _hp: callable,
+ ) -> tuple[bool, str]:
+     """Check if autopilot should be skipped and return (should_skip, skip_reason)."""
+-    # Admission is an execution boundary, not an interactive prompt. Keep this
+-    # ahead of promotion and stagnation, which may otherwise re-drive a denial.
+-    if getattr(queue_result, "autopilot_blocked", False) or queue_result.last_status in {
+-        "infrastructure_error", "planfile_error", "unsupported_executor",
+-        "claim_failed", "dry_run",
+-    }:
+-        cycle_telemetry["autopilot_skipped_queue_admission"] = True
+-        admission_reason = (
+-            getattr(queue_result, "last_message", "")
+-            or getattr(queue_result, "error", "")
+-            or "queue admission or infrastructure does not permit execution"
+-        )
+-        cycle_telemetry["autopilot_skipped_queue_admission_reason"] = admission_reason
+-        _hp("- autopilot skipped (queue_admission)")
+-        return AutopilotPolicyDecision.skip(
+-            "queue_admission",
+-            because=admission_reason,
+-            action_hint="resolve the queue blocker and re-evaluate admission",
+-        ).as_skip_tuple()
++    admission_skip = _queue_admission_skip_result(
++        queue_result=queue_result,
++        cycle_telemetry=cycle_telemetry,
++        _hp=_hp,
++    )
++    if admission_skip is not None:
++        return admission_skip
+ 
+     ticket_id = _waiting_ticket_id(queue_result)
+     if drive_budget_exhausted(project, ticket_id):
+@@ -430,63 +528,27 @@ def _check_autopilot_skip_conditions(
+     if manual_send_skip is not None:
+         return manual_send_skip.as_skip_tuple()
+ 
+-    if _should_skip_for_idle_streak(
++    idle_or_chat_skip = _idle_or_chat_activity_skip_result(
++        project=project,
+         queue_result=queue_result,
+         state=state,
+         autopilot_skip_drive_idle_streak=autopilot_skip_drive_idle_streak,
+-    ):
+-        _hp(
+-            "- autopilot skipped "
+-            f"(idle_streak_{state.stagnation_streak}>={autopilot_skip_drive_idle_streak})",
+-        )
+-        state.telemetry_autopilot_idle_streak_skips += 1
+-        cycle_telemetry["autopilot_skipped_idle_streak"] = True
+-        return AutopilotPolicyDecision.skip(
+-            "idle_streak",
+-            because=(
+-                "idle streak exceeded configured threshold "
+-                f"({state.stagnation_streak}>={autopilot_skip_drive_idle_streak})"
+-            ),
+-            action_hint="backoff and re-check queue next cycle",
+-        ).as_skip_tuple()
+-
+-    if _is_waiting_llm_ready_ticket(queue_result=queue_result, project=project):
+-        if _skip_due_to_recent_chat_activity(
+-            project=project,
+-            queue_result=queue_result,
+-            state=state,
+-            cycle_telemetry=cycle_telemetry,
+-            _hp=_hp,
+-        ):
+-            return AutopilotPolicyDecision.skip(
+-                "chat_activity",
+-                because="recent chat activity is inside cooldown window",
+-                action_hint="wait for cooldown expiration",
+-            ).as_skip_tuple()
++        cycle_telemetry=cycle_telemetry,
++        _hp=_hp,
++    )
++    if idle_or_chat_skip is not None:
++        return idle_or_chat_skip.as_skip_tuple()
+ 
+-    if _is_stuck_status_skip_candidate(
++    stuck_status_outcome = _stuck_status_skip_outcome(
++        project=project,
+         queue_result=queue_result,
+         state=state,
+         autopilot_skip_statuses=autopilot_skip_statuses,
+-    ):
+-        if _autopromote_waiting_ticket_llm_ready(
+-            project,
+-            queue_result,
+-            llm_ready_promotion_telemetry=cycle_telemetry,
+-            _hp=_hp,
+-        ):
+-            _hp(
+-                "- autopilot not skipped "
+-                f"(auto llm-ready, streak={state.stagnation_streak})",
+-            )
+-            return False, ""
+-        return _handle_stuck_status_skip_candidate(
+-            project=project,
+-            queue_result=queue_result,
+-            state=state,
+-            stuck_status_telemetry=cycle_telemetry,
+-            _hp=_hp,
+-        )
++        cycle_telemetry=cycle_telemetry,
++        _hp=_hp,
++    )
++    if stuck_status_outcome is not None:
++        return stuck_status_outcome
+ 
+     return AutopilotPolicyDecision.proceed().as_skip_tuple()
+ 

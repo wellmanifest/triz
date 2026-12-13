@@ -1,6 +1,6 @@
 {
   "schema": "wellmanifest.triz/failure-bridge/v1",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "authority": "ADVISORY",
   "description": "Maps operational limits (wellmanifest/nolimits), UriBus/autonomy failure signals, and Maskservice runtime symptoms to canonical Most TRIZ contradiction-matrix cells and physical separation dimensions.",
   "signals": {
@@ -13,6 +13,10 @@
       "recommended_lane": "deterministic_repair",
       "remediation_ref": "semcod/fixos: fixos cleanup --threshold-gb 10 && fixos quick",
       "summary": "Separate disposable build/container caches (parts) from protected workspace data and volumes (whole) instead of halting sprints or risking live state.",
+      "aliases": [
+        "FIXOS-DISK",
+        "ENOSPC"
+      ],
       "related_pilots": []
     },
     "LIM-TEST-002": {
@@ -75,6 +79,13 @@
       "recommended_lane": "deterministic_repair",
       "remediation_ref": "wellmanifest/hostguard + fixos process pruning",
       "summary": "Expire and terminate orphaned background test processes while protecting interactive IDE windows and primary checkouts.",
+      "aliases": [
+        "FIXOS-CPU",
+        "FIXOS-MEMORY",
+        "FIXOS-SWAP",
+        "HOST_LOAD_SATURATION",
+        "HOST_UNREAPED_CHILDREN"
+      ],
       "related_pilots": []
     },
     "LIM-CONTEXT-007": {
@@ -108,6 +119,12 @@
       "recommended_lane": "autonomy_gate",
       "remediation_ref": "wellmanifest/new-project bounded scope amendment + controller reconcile",
       "summary": "Reconcile exact ticket scope and lease metadata cleanly with the controller instead of bypassing hooks or repeating failed allocations.",
+      "aliases": [
+        "GOV-WORK-START-001",
+        "GOV-TICKET-005",
+        "VERIFICATION_GATE_MISSING",
+        "LOCAL_DELIVERY_PENDING"
+      ],
       "related_pilots": [
         "triz-07-autonomy-coding-agent-reconciler-worktree-blindness",
         "triz-05-autonomy-fleet-stale-leases-timeout"
@@ -147,6 +164,10 @@
       "recommended_lane": "human_gate_tellmesh",
       "remediation_ref": "Separate leases without physical worktrees from active worktree/PR leases under a scoped cleanup grant",
       "summary": "Partition orphaned no-worktree leases from active delivery checkouts so cleanup does not destroy in-flight agent work.",
+      "aliases": [
+        "LEASE-EXPIRED",
+        "GOV-CHANGE-LEASE-001"
+      ],
       "related_pilots": [
         "triz-05-autonomy-fleet-stale-leases-timeout",
         "triz-07-autonomy-coding-agent-reconciler-worktree-blindness"
@@ -239,6 +260,159 @@
       "recommended_lane": "human_gate_tellmesh",
       "remediation_ref": "Pin exact validated upstream artifact SHA + re-run live hardware/telemetry smoke verification",
       "summary": "Verify evolving upstream SDK contracts against live target telemetry endpoints before cutting deployment qualification.",
+      "related_pilots": [
+        "triz-04-maskservice-domains-qualification-drift"
+      ]
+    },
+    "CODE_COMPLEXITY_OVER_LIMIT": {
+      "category": "autonomy",
+      "title": "Function cyclomatic complexity exceeds repository threshold (CC > 15)",
+      "improving_parameter": 34,
+      "worsening_parameter": 36,
+      "separation_dimension": "between_whole_and_parts",
+      "recommended_lane": "code_repair",
+      "remediation_ref": "Extract cohesive single-purpose helpers (#1/#35) and preserve behavior via AST/test probes (#13)",
+      "summary": "Decompose monolithic dispatch/audit functions into table-driven or cohesive single-purpose helpers without smuggling complexity into bloated sub-functions.",
+      "aliases": [
+        "CC_OVER_LIMIT",
+        "COMPLEXITY_OVER_LIMIT"
+      ],
+      "related_pilots": [
+        "triz-07-autonomy-coding-agent-reconciler-worktree-blindness"
+      ]
+    },
+    "WMX-WINDOW-LOAD-FAILED": {
+      "category": "autonomy",
+      "title": "Willmux/terminal pane fails to load bounded session window reliably",
+      "improving_parameter": 33,
+      "worsening_parameter": 27,
+      "separation_dimension": "in_time",
+      "recommended_lane": "code_repair",
+      "remediation_ref": "Check pane health transitions across startup readiness window instead of one-shot read failure",
+      "summary": "Separate async pane initialization from health assertion in time and use explicit readiness signals instead of failing on transient startup state.",
+      "related_pilots": [
+        "triz-08-autonomy-willman-observation-awaiting-rule-backlog"
+      ]
+    },
+    "AUTONOMY_UNIT_FAILED": {
+      "category": "autonomy",
+      "title": "User systemd autonomy service entered failed state",
+      "improving_parameter": 27,
+      "worsening_parameter": 36,
+      "separation_dimension": "between_whole_and_parts",
+      "recommended_lane": "deterministic_repair",
+      "remediation_ref": "Inspect exit status / pinned runtime SHA mismatch, deploy verified PR artifact, and reset failed unit",
+      "summary": "Invert diagnosis toward the failing child unit/runtime SHA rather than restarting the whole supervision graph blindly.",
+      "related_pilots": []
+    },
+    "OBSERVATION-SOURCE-STALE": {
+      "category": "autonomy",
+      "title": "Telemetry collector source timestamp exceeds freshness SLA",
+      "improving_parameter": 28,
+      "worsening_parameter": 25,
+      "separation_dimension": "in_time",
+      "recommended_lane": "deterministic_repair",
+      "remediation_ref": "Separate live active probes from optional/dormant sources via per-source freshness TTLs",
+      "summary": "Validate active observation feeds strictly while avoiding noisy stale alerts from intentionally idle capture daemons.",
+      "related_pilots": [
+        "triz-02-maskservice-c2004-lp-calibration-cache"
+      ]
+    },
+    "OBSERVATION-SOURCE-UNAVAILABLE": {
+      "category": "autonomy",
+      "title": "Observation producer socket or collector endpoint unreachable",
+      "improving_parameter": 27,
+      "worsening_parameter": 36,
+      "separation_dimension": "upon_condition",
+      "recommended_lane": "deterministic_repair",
+      "remediation_ref": "Check unit activation, socket path, and graceful degraded status before spawning duplicate retries",
+      "summary": "Distinguish transient collector restart from missing service registration via conditional health probes.",
+      "related_pilots": []
+    },
+    "HIGH_WORKTREE_COUNT": {
+      "category": "autonomy",
+      "title": "Accumulated linked worktrees triggering host hygiene warnings",
+      "improving_parameter": 26,
+      "worsening_parameter": 27,
+      "separation_dimension": "in_space",
+      "recommended_lane": "human_gate_tellmesh",
+      "remediation_ref": "Partition merged/clean orphaned worktrees from dirty/active/leased checkouts before retiring",
+      "summary": "Classify each worktree by git ancestry, open processes, and lease presence before scheduling bounded retirement.",
+      "related_pilots": [
+        "triz-05-autonomy-fleet-stale-leases-timeout",
+        "triz-07-autonomy-coding-agent-reconciler-worktree-blindness"
+      ]
+    },
+    "AUTONOMY_VELOCITY_STALL": {
+      "category": "autonomy",
+      "title": "Autonomous completion rate stalled across rolling observation window",
+      "improving_parameter": 39,
+      "worsening_parameter": 37,
+      "separation_dimension": "in_time",
+      "recommended_lane": "code_repair",
+      "remediation_ref": "Inspect deferred/blocked admission gates and route actionable blockers to deterministic/TRIZ repair",
+      "summary": "Measure exact stage rejection distributions rather than tightening polling loops during a downstream queue stall.",
+      "related_pilots": [
+        "triz-09-autonomy-coding-agent-orphan-project-jobs"
+      ]
+    },
+    "AUTONOMY_ELIGIBLE_PROJECTS_ZERO": {
+      "category": "autonomy",
+      "title": "Zero repositories passed fleet admission gate in executor cycle",
+      "improving_parameter": 35,
+      "worsening_parameter": 36,
+      "separation_dimension": "upon_condition",
+      "recommended_lane": "autonomy_gate",
+      "remediation_ref": "Audit per-repo local_delivery_pending / already_claimed / verification_gate_missing reasons and reconcile clean main clones",
+      "summary": "Separate eligible verified repositories cleanly from dirty-primary or missing-gate repositories with explicit per-stage diagnostics.",
+      "related_pilots": [
+        "triz-07-autonomy-coding-agent-reconciler-worktree-blindness"
+      ]
+    },
+    "UNCRASH-SQLITE-BACKUP": {
+      "category": "autonomy",
+      "title": "Uncrash crash-capture SQLite snapshot/backup maintenance required",
+      "improving_parameter": 27,
+      "worsening_parameter": 25,
+      "separation_dimension": "in_time",
+      "recommended_lane": "deterministic_repair",
+      "remediation_ref": "Run online SQLite backup out-of-band on timer with retention pruning",
+      "summary": "Execute hot online backup off the foreground capture path and prune stale snapshots outside busy intervals.",
+      "related_pilots": [
+        "triz-08-autonomy-willman-observation-awaiting-rule-backlog"
+      ]
+    },
+    "UNCRASH-CAPTURE-BUDGET": {
+      "category": "autonomy",
+      "title": "Uncrash capture storage/rate budget threshold approached",
+      "improving_parameter": 19,
+      "worsening_parameter": 27,
+      "separation_dimension": "upon_condition",
+      "recommended_lane": "deterministic_repair",
+      "remediation_ref": "Apply conditional throttling and retention compaction when capture volume exceeds quota",
+      "summary": "Throttle repetitive capture events conditionally while retaining critical failure transitions.",
+      "related_pilots": []
+    },
+    "WILLMAN-STRATEGY-POLICY-MISSING": {
+      "category": "autonomy",
+      "title": "Willman runtime policy configuration missing or awaiting initialization",
+      "improving_parameter": 35,
+      "worsening_parameter": 36,
+      "separation_dimension": "upon_condition",
+      "recommended_lane": "autonomy_gate",
+      "remediation_ref": "Verify declarative policy file presence and fail closed to safe baseline mode when unset",
+      "summary": "Separate policy discovery from executor startup via explicit default-safe initialization.",
+      "related_pilots": []
+    },
+    "URIBUS_REST_RUNTIME_DRIFT": {
+      "category": "autonomy",
+      "title": "Running local REST service lags merged repository main revision",
+      "improving_parameter": 35,
+      "worsening_parameter": 27,
+      "separation_dimension": "upon_condition",
+      "recommended_lane": "human_gate_tellmesh",
+      "remediation_ref": "Stage full-SHA release via service release tool, drop-in reload, and live HTTP smoke verification",
+      "summary": "Bind live daemon code to immutable released artifacts rather than ad-hoc working directories.",
       "related_pilots": [
         "triz-04-maskservice-domains-qualification-drift"
       ]

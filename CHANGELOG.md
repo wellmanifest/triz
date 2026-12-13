@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.0 - 2026-12-13
+
+- Audited live `/home/tom/.local/state/subactor/willman-observation-autonomy/controller/autonomy.sqlite` (`54` active rows / `16` raw distinct codes): uncovered `0/54 (0.0%)` baseline mapping in `v0.4.0` and expanded `data/failure_bridge.json` to `31` canonical rules + vendor aliases (`FIXOS-*`, `HOST_*`, `LEASE-EXPIRED`, `GOV-*`, `CC_OVER_LIMIT`), raising live coverage to `54/54 (100.0%)`.
+- Added `render_agent_brief()`, `audit_signal_stream()`, and read-only `audit_autonomy_sqlite()` plus CLI commands `render-brief` and `audit-sqlite` to `src/triz_standard.py` (100% stdlib only).
+- Executed controlled 3-arm paired coding benchmark ([`scripts/triz_autonomy_ab.py`](scripts/triz_autonomy_ab.py), `3` tasks × `3` arms = `9` runs on `maskservice/c2004` & `semcod/koru`): `triz_with_hotspots` achieved lowest average final CC (`7.33` vs `9.00` baseline) and lowest USD cost (`-7.4%`) with `0` smuggled helpers, while revealing latency overhead on trivial `CC=18->15` refactors (`docs/analysis/autonomy-impact-20261213.md`).
+
 ## 0.4.0 - 2026-12-13
 
 - Marked TRIZ Pilot #2 (`triz-08`, `heyasa/willman`) `verified` after live auto-resume execution of TellMesh grant `dec_a7dc62df06f53e79` (`receipt-58dcdc606953.json`): archived `685` stale `>7d` rows, shrinking `autonomy.sqlite` from `739` rows (`581,632` B) to `54` rows (`49,152` B, `stale_gt_7d: 0`).

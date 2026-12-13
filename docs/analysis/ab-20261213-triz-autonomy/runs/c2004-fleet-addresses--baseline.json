@@ -1,0 +1,48 @@
+{
+  "task_id": "c2004-fleet-addresses",
+  "repository": "maskservice/c2004",
+  "ticket": "C2004-FLEET-ADDR-CC",
+  "rel_file": "scripts/resolve-fleet-node-addresses.py",
+  "function": "_role_addresses",
+  "arm": "baseline",
+  "agent_rc": 0,
+  "timed_out": false,
+  "duration_s": 27.362,
+  "target_cc_before": 35,
+  "target_cc_after": 6,
+  "file_max_cc_after": 16,
+  "smuggled_helpers": [],
+  "smuggled_count": 0,
+  "pytest": {
+    "returncode": 0,
+    "passed": true,
+    "passed_tests": 26,
+    "duration_s": 2.513,
+    "tail": "..........................                                               [100%]\n26 passed in 1.00s"
+  },
+  "touched_tests": [],
+  "files_changed": [
+    "scripts/resolve-fleet-node-addresses.py"
+  ],
+  "insertions": 72,
+  "deletions": 38,
+  "churn": 110,
+  "fixed": true,
+  "usage": {
+    "available": true,
+    "sessions": 1,
+    "session_ids": [
+      "ses_d8f1447a5ffewOyfg06yakkjAI"
+    ],
+    "cost_usd": 0.007745,
+    "tokens": {
+      "input": 31534,
+      "output": 2086,
+      "reasoning": 2319,
+      "cache_read": 123904,
+      "cache_write": 0
+    }
+  },
+  "patch_path": "docs/analysis/ab-20261213-triz-autonomy/runs/c2004-fleet-addresses--baseline.patch",
+  "prompt_chars": 1144
+}
