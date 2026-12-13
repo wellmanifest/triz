@@ -1,0 +1,204 @@
+diff --git a/repo2brief/render.py b/repo2brief/render.py
+index 3048b64..0e2ec31 100644
+--- a/repo2brief/render.py
++++ b/repo2brief/render.py
+@@ -103,70 +103,147 @@ def render_mermaid(model: Workspace) -> str:
+     return "\n".join(lines) + "\n"
+ 
+ 
+-def render_markdown(model: Workspace, language: str = "pl") -> str:
+-    is_pl = language != "en"
+-    title = f"# Podsumowanie workspace: {model.name}" if is_pl else f"# Workspace summary: {model.name}"
+-    scan_status = model.to_dict()["scan_status"]
+-    complete = scan_status["complete"]
++def _scan_line(scan_status: dict, is_pl: bool) -> str:
++    if scan_status["complete"]:
++        return "- Skan: **kompletny**" if is_pl else "- Scan: **complete**"
+     if is_pl:
+-        scan_line = (
+-            "- Skan: **kompletny**"
+-            if complete
+-            else f"- Skan: **niekompletny**; pominięto {scan_status['skipped_files']} plików "
++        return (
++            f"- Skan: **niekompletny**; pominięto {scan_status['skipped_files']} plików "
+             f"w {scan_status['truncated_repositories']} repozytoriach; błędy odczytu: "
+             f"{scan_status['scan_errors']} w {scan_status['error_repositories']} repozytoriach"
+         )
+-    else:
+-        scan_line = (
+-            "- Scan: **complete**"
+-            if complete
+-            else f"- Scan: **incomplete**; skipped {scan_status['skipped_files']} files "
+-            f"in {scan_status['truncated_repositories']} repositories; traversal errors: "
+-            f"{scan_status['scan_errors']} in {scan_status['error_repositories']} repositories"
+-        )
+-    lines = [title, "", f"- Schema: `{model.to_dict()['schema']}`", f"- Generated: `{model.generated_at}`", scan_line]
++    return (
++        f"- Scan: **incomplete**; skipped {scan_status['skipped_files']} files "
++        f"in {scan_status['truncated_repositories']} repositories; traversal errors: "
++        f"{scan_status['scan_errors']} in {scan_status['error_repositories']} repositories"
++    )
++
++
++def _overview_lines(model: Workspace, is_pl: bool) -> list[str]:
+     if is_pl:
+-        lines.extend(
+-            [
+-                f"- Repozytoria: **{len(model.repositories)}**",
+-                f"- Wykryte zależności: **{len(model.relations)}**",
+-                "",
+-                "## Obraz całości",
+-                "",
+-                f"Workspace obejmuje {len(model.repositories)} repozytoriów. "
+-                f"Analiza wykryła {len(model.relations)} jawnych zależności między ich manifestami.",
+-            ]
++        return [
++            f"- Repozytoria: **{len(model.repositories)}**",
++            f"- Wykryte zależności: **{len(model.relations)}**",
++            "",
++            "## Obraz całości",
++            "",
++            f"Workspace obejmuje {len(model.repositories)} repozytoriów. "
++            f"Analiza wykryła {len(model.relations)} jawnych zależności między ich manifestami.",
++        ]
++    return [
++        f"- Repositories: **{len(model.repositories)}**",
++        f"- Detected dependencies: **{len(model.relations)}**",
++        "",
++        "## Overview",
++        "",
++        f"The workspace contains {len(model.repositories)} repositories. "
++        f"The scan found {len(model.relations)} declared dependencies between manifests.",
++    ]
++
++
++def _repo_state(repo: Repository, is_pl: bool) -> str:
++    if is_pl:
++        return "zmienione" if repo.dirty else "czyste"
++    return "dirty" if repo.dirty else "clean"
++
++
++def _repository_table_lines(model: Workspace, is_pl: bool) -> list[str]:
++    lines = [
++        "## Repozytoria" if is_pl else "## Repositories",
++        "",
++        "| Repozytorium | Pakiet | Język | Wersja projektu | Dyrektywa języka | Toolchain | Manifest | Pliki źródłowe | Stan |"
++        if is_pl
++        else "| Repository | Package | Language | Project version | Language directive | Toolchain | Manifest | Source files | State |",
++        "|---|---|---|---:|---|---|---|---:|---|",
++    ]
++    for repo in model.repositories:
++        state = _repo_state(repo, is_pl)
++        lines.append(
++            f"| `{repo.id}` | `{repo.package_name}` | {repo.primary_language} | "
++            f"`{repo.version}` | `{repo.language_version}` | `{repo.toolchain_version}` | "
++            f"{repo.manifest_status} | {repo.source_files} | {state} |"
+         )
+-    else:
++    return lines
++
++
++def _description_lines(model: Workspace, language: str, is_pl: bool) -> list[str]:
++    lines = ["", "## Opisy" if is_pl else "## Descriptions", ""]
++    for repo in model.repositories:
+         lines.extend(
+             [
+-                f"- Repositories: **{len(model.repositories)}**",
+-                f"- Detected dependencies: **{len(model.relations)}**",
++                f"### `{repo.id}`",
+                 "",
+-                "## Overview",
++                repo.description or _repo_summary(repo, language),
++                "",
++                _repo_summary(repo, language),
+                 "",
+-                f"The workspace contains {len(model.repositories)} repositories. "
+-                f"The scan found {len(model.relations)} declared dependencies between manifests.",
+             ]
+         )
+-    lines.extend(["", "## Architektura" if is_pl else "## Architecture", "", "```mermaid", render_mermaid(model).rstrip(), "```", ""])
+-    lines.extend(["## Repozytoria" if is_pl else "## Repositories", "", "| Repozytorium | Pakiet | Język | Wersja projektu | Dyrektywa języka | Toolchain | Manifest | Pliki źródłowe | Stan |" if is_pl else "| Repository | Package | Language | Project version | Language directive | Toolchain | Manifest | Source files | State |", "|---|---|---|---:|---|---|---|---:|---|"])
+-    for repo in model.repositories:
+-        state = ("zmienione" if repo.dirty else "czyste") if is_pl else ("dirty" if repo.dirty else "clean")
+-        lines.append(f"| `{repo.id}` | `{repo.package_name}` | {repo.primary_language} | `{repo.version}` | `{repo.language_version}` | `{repo.toolchain_version}` | {repo.manifest_status} | {repo.source_files} | {state} |")
+-    lines.extend(["", "## Opisy" if is_pl else "## Descriptions", ""])
++    return lines
++
++
++def _evidence_lines(model: Workspace, is_pl: bool) -> list[str]:
++    lines = [
++        "## Dowody" if is_pl else "## Evidence",
++        "",
++        "Każdy wpis wskazuje lokalne źródła użyte do wygenerowania modelu."
++        if is_pl
++        else "Each entry points to local sources used to build the model.",
++        "",
++    ]
+     for repo in model.repositories:
+-        lines.extend([f"### `{repo.id}`", "", repo.description or _repo_summary(repo, language), "", _repo_summary(repo, language), ""])
+-    lines.extend(["## Dowody" if is_pl else "## Evidence", "", "Każdy wpis wskazuje lokalne źródła użyte do wygenerowania modelu." if is_pl else "Each entry points to local sources used to build the model.", ""])
+-    for repo in model.repositories:
+-        lines.append(f"- `{repo.id}`: " + ", ".join(f"[{item.source}]({item.path})" for item in repo.evidence))
++        lines.append(
++            f"- `{repo.id}`: "
++            + ", ".join(f"[{item.source}]({item.path})" for item in repo.evidence)
++        )
++    return lines
++
++
++def _unresolved_lines(model: Workspace, is_pl: bool) -> list[str]:
+     unresolved = [item for item in model.relations if item.target is None]
+-    if unresolved:
+-        lines.extend(["", "## Nierozstrzygnięte zależności" if is_pl else "## Unresolved dependencies", ""])
+-        for relation in unresolved:
+-            candidates = ", ".join(f"`{item}`" for item in relation.candidates) or ("brak lokalnego celu" if is_pl else "no local target")
+-            lines.append(
+-                f"- `{relation.source}` → `{relation.dependency}` "
+-                f"({relation.resolution_status}; {candidates})"
+-            )
++    if not unresolved:
++        return []
++    lines = [
++        "",
++        "## Nierozstrzygnięte zależności" if is_pl else "## Unresolved dependencies",
++        "",
++    ]
++    for relation in unresolved:
++        candidates = ", ".join(f"`{item}`" for item in relation.candidates) or (
++            "brak lokalnego celu" if is_pl else "no local target"
++        )
++        lines.append(
++            f"- `{relation.source}` → `{relation.dependency}` "
++            f"({relation.resolution_status}; {candidates})"
++        )
++    return lines
++
++
++def render_markdown(model: Workspace, language: str = "pl") -> str:
++    is_pl = language != "en"
++    title = f"# Podsumowanie workspace: {model.name}" if is_pl else f"# Workspace summary: {model.name}"
++    scan_status = model.to_dict()["scan_status"]
++    lines = [
++        title,
++        "",
++        f"- Schema: `{model.to_dict()['schema']}`",
++        f"- Generated: `{model.generated_at}`",
++        _scan_line(scan_status, is_pl),
++    ]
++    lines.extend(_overview_lines(model, is_pl))
++    lines.extend(
++        [
++            "",
++            "## Architektura" if is_pl else "## Architecture",
++            "",
++            "```mermaid",
++            render_mermaid(model).rstrip(),
++            "```",
++            "",
++        ]
++    )
++    lines.extend(_repository_table_lines(model, is_pl))
++    lines.extend(_description_lines(model, language, is_pl))
++    lines.extend(_evidence_lines(model, is_pl))
++    lines.extend(_unresolved_lines(model, is_pl))
+     return "\n".join(lines).rstrip() + "\n"

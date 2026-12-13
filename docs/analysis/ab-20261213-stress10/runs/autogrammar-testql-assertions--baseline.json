@@ -1,0 +1,51 @@
+{
+  "task_id": "autogrammar-testql-assertions",
+  "org": "autogrammar",
+  "repository": "autogrammar/testql",
+  "ticket": "S10-TESTQL-ASRT",
+  "rel_file": "testql/assertion_suite.py",
+  "function": "parse_assertion_suite",
+  "arm": "baseline",
+  "cc_tier": "mid_22_33",
+  "policy_selected_mode": "baseline",
+  "agent_rc": 0,
+  "timed_out": false,
+  "duration_s": 37.206,
+  "target_cc_before": 22,
+  "target_cc_after": 9,
+  "file_max_cc_after": 15,
+  "smuggled_helpers": [],
+  "smuggled_count": 0,
+  "pytest": {
+    "returncode": 0,
+    "passed": true,
+    "passed_tests": 7,
+    "duration_s": 4.566,
+    "tail": ".......                                                                  [100%]\n7 passed in 0.64s"
+  },
+  "touched_tests": [],
+  "files_changed": [
+    "testql/assertion_suite.py"
+  ],
+  "insertions": 97,
+  "deletions": 62,
+  "churn": 159,
+  "fixed": true,
+  "failure_reasons": [],
+  "usage": {
+    "available": true,
+    "sessions": 1,
+    "session_ids": [
+      "ses_d8ee3c981ffeojIkncAyS85sqV"
+    ],
+    "cost_usd": 0.008037,
+    "tokens": {
+      "input": 29561,
+      "output": 3016,
+      "reasoning": 2452,
+      "cache_read": 107264
+    }
+  },
+  "patch_path": "docs/analysis/ab-20261213-stress10/runs/autogrammar-testql-assertions--baseline.patch",
+  "prompt_chars": 1085
+}

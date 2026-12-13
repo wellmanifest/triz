@@ -1,0 +1,38 @@
+Work only inside the current worktree directory. Do not commit, push, or modify files outside it.
+
+Ticket S10-REPO2BRIEF-RND (semcod/repo2brief):
+Reduce cyclomatic complexity of `render_markdown` in `repo2brief/render.py` from CC=28 to at most 15 by extracting section rendering helpers while preserving exact Markdown output.
+
+Target file: `repo2brief/render.py`
+Target function: `render_markdown` (must achieve cyclomatic complexity <= 15, and avoid pushing complexity > 15 into any new/modified helper function).
+Verify before finishing:
+  /home/tom/.pyenv/versions/3.12.0/bin/python3 -c "import pathlib; from radon.complexity import cc_visit; bs=[b for b in cc_visit(pathlib.Path('repo2brief/render.py').read_text()) if b.name=='render_markdown']; print([(b.name, b.complexity) for b in bs]); assert bs and bs[0].complexity <= 15"
+  PYTHONPATH=. /home/tom/.pyenv/versions/3.12.0/bin/python3 -m pytest -p no:wellmanifest_governance tests/test_repo2brief.py -q
+
+Do not modify test files. Reply exactly DONE when verification passes.
+
+## Most TRIZ Guidance (`CODE_COMPLEXITY_OVER_LIMIT` · Authority: `ADVISORY`)
+- **Contradiction (`34:36`):** improve `#34 Ease of repair` without worsening `#36 Device complexity`.
+- **IFR / Direction:** Decompose monolithic dispatch/audit functions into table-driven or cohesive single-purpose helpers without smuggling complexity into bloated sub-functions.
+- **Physical Separation (`between_whole_and_parts` — Separation between Whole and Parts):** Cały system posiada cechę A, podczas gdy pojedyncze części (lub poziom mikro) posiadają cechę przeciwną nie-A.
+- **Target:** `repo2brief/render.py::render_markdown`
+- **Patent-Frequency Top Principles (consider in this exact order before editing):**
+  - `#35 Parameter changes`: Przełączenie parametru porównania kwalifikacji z `git HEAD` na hash powierzchni funkcjonalnej lub parametr `risk_tier`.
+  - `#1 Segmentation`: Podział monolitycznej funkcji o wysokim CC na małe helpery lub wsadowe partie repozytoriów równolegle.
+  - `#13 The other way round`: Zamiast uruchamiać pełną kwalifikację co 15 minut na każdym HEAD, wyzwalaj ją wyłącznie przy zmianie hasha obserwowanego pakietu lub zdarzeniu.
+  - `#11 Beforehand cushioning`: Circuit breaker (`max_failures=2` + eskalacja UriBus) w `tellmesh-resume-approved` oraz fail-closed braki w testach.
+- **Project Reality Hotspots:**
+  - `repo2brief/render.py` (LOC=172, over_limit=1): `render_markdown` L106-L172: CC=28, `render_mermaid` L79-L103: CC=9, `render_dsl` L45-L76: CC=6, `_repo_summary` L37-L42: CC=4, `_stable_id` L20-L23: CC=2, `_mermaid_label` L26-L34: CC=2, `_quote` L12-L13: CC=1, `_node_id` L16-L17: CC=1
+- **Structural Invariants:**
+  - Keep `render_markdown` and EVERY newly added or modified helper at CC <= 15 (no complexity smuggling).
+  - Do NOT refactor untouched pre-existing functions or alter test files.
+  - Verify exact suite preservation with: `PYTHONPATH=. /home/tom/.pyenv/versions/3.12.0/bin/python3 -m pytest -p no:wellmanifest_governance tests/test_repo2brief.py -q`.
+- **Recommended Autonomy Lane:** `code_repair` (`Extract cohesive single-purpose helpers (#1/#35) and preserve behavior via AST/test probes (#13)`)
+## Ecosystem & Execution Context (`triz_context` · `$0` static/telemetry)
+- **Callees inside `render_markdown`:** to_dict, rstrip, _repo_summary, render_mermaid
+- **External Callers in repo:** (none in src — local entrypoint or CLI)
+- **Covering Tests:** direct=(none); module=(none)
+- **Evidence Gaps:** cc_over_limit:render_markdown=28>15, no_direct_symbol_test_mention
+- **Recent File History (`git log -n 5`):** 4762bd1 feat: report incomplete repository scans | 64c0067 feat: parse Gradle project metadata and dependencies | c9fe333 fix: distinguish Go toolchain from project version | eda2dcb feat: parse Go Rust and Maven manifests | 5624541 fix: generate safe collision-resistant Mermaid output
+- **UriBus Telemetry:** cb_tripped=False, streak=0, repo_failures_24h=0, fleet_failures_24h=400
+- **Ecosystem Contracts:** wellmanifest/new-project (.governance/manifest.json), python/pyproject.toml

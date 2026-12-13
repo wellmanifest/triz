@@ -964,6 +964,11 @@ def _cli(argv: list[str] | None = None) -> int:
     p_ctx.add_argument("--no-uribus", action="store_true", help="Skip live UriBus telemetry lookup")
     p_ctx.add_argument("--force-triz", action="store_true", help="Force full TRIZ brief regardless of CC threshold")
 
+    p_ready = sub.add_parser("audit-autonomy-readiness", help="Measure 6-stage operational readiness for autonomous execution")
+    p_ready.add_argument("--uribus-base", default=DEFAULT_URIBUS_BASE, help="Loopback UriBus base URL")
+    p_ready.add_argument("--no-uribus", action="store_true", help="Skip live UriBus HTTP check")
+    p_ready.add_argument("--no-systemd", action="store_true", help="Skip systemctl --user probe")
+
     args = parser.parse_args(argv)
 
     if args.command == "lookup":
@@ -1091,6 +1096,20 @@ def _cli(argv: list[str] | None = None) -> int:
         except (FileNotFoundError, OSError, SyntaxError, ValueError) as exc:
             print(json.dumps({"ok": False, "error": str(exc)}, indent=2, ensure_ascii=False), file=sys.stderr)
             return 1
+        return 0
+    if args.command == "audit-autonomy-readiness":
+        import triz_context
+
+        try:
+            report = triz_context.audit_autonomy_readiness(
+                uribus_base=args.uribus_base,
+                include_uribus=not args.no_uribus,
+                check_systemd=not args.no_systemd,
+            )
+        except (OSError, ValueError) as exc:
+            print(json.dumps({"ok": False, "error": str(exc)}, indent=2, ensure_ascii=False), file=sys.stderr)
+            return 1
+        print(json.dumps(report, indent=2, ensure_ascii=False))
         return 0
     return 2
 

@@ -2,7 +2,7 @@
 
 **Normatywny standard i silnik „Mostu TRIZ” (Teoria Rozwiązywania Innowacyjnych Zadań) dla ekosystemu `wellmanifest/*`, projektów sprzętowo-programowych `maskservice/*` oraz pętli autonomicznych.**
 
-Status: `0.6.0` · Authority: **`ADVISORY`** (TRIZ systematyzuje i ukierunkowuje analizę sprzeczności; nigdy nie nadaje uprawnień wykonania ani merge'u).
+Status: `0.7.0` · Authority: **`ADVISORY`** (TRIZ systematyzuje i ukierunkowuje analizę sprzeczności; nigdy nie nadaje uprawnień wykonania ani merge'u).
 
 ## HOME vs ADOPT (macierz granic)
 
@@ -59,9 +59,10 @@ PYTHONPATH=src python3 -m triz_standard list-signals --category nolimits
 PYTHONPATH=src python3 -m triz_standard render-brief --code CODE_COMPLEXITY_OVER_LIMIT --target scripts/check_stacknet_addressing.py::audit
 PYTHONPATH=src python3 -m triz_standard audit-sqlite ~/.local/state/subactor/willman-observation-autonomy/controller/autonomy.sqlite
 
-# 8. Integracja UriBus (audyt żywych blokerów na 127.0.0.1:18799 + wzbogacony kontekst wielonarzędziowy)
+# 8. Integracja UriBus + kontekst wielonarzędziowy + audyt 6-etapowej gotowości autonomii
 PYTHONPATH=src python3 -m triz_standard audit-uribus
 PYTHONPATH=src python3 -m triz_standard enrich-context --repo /home/tom/github/semcod/bottlenecks --file src/bottlenecks/system.py --function analyze_metrics
+PYTHONPATH=src python3 -m triz_standard audit-autonomy-readiness
 ```
 
 ---
@@ -91,5 +92,7 @@ PYTHONPATH=src python3 -m triz_standard enrich-context --repo /home/tom/github/s
 - [Analiza pilotażowa `maskservice/*` i autonomii (`pilot-maskservice-and-autonomy.md`)](docs/analysis/pilot-maskservice-and-autonomy.md)
 - [Wpływ praktyczny na autonomię i wyniki A/B (`autonomy-impact-20261213.md`)](docs/analysis/autonomy-impact-20261213.md)
 - [Integracja UriBus, `triz_context` i benchmark 5 repo (`ecosystem-uribus-impact-20261213.md`)](docs/analysis/ecosystem-uribus-impact-20261213.md)
+- [Gotowość do pracy autonomicznej + stress-benchmark 10 zadań (`autonomy-readiness-and-stress10-20261213.md`)](docs/analysis/autonomy-readiness-and-stress10-20261213.md)
 - [Benchmark A/B 3-ramienny na `c2004` i `koru` (`ab-20261213-triz-autonomy/REPORT.md`)](docs/analysis/ab-20261213-triz-autonomy/REPORT.md)
 - [Benchmark A/B międzyekosystemowy na 5 repo (`ab-20261213-ecosystem/REPORT.md`)](docs/analysis/ab-20261213-ecosystem/REPORT.md)
+- [Stress-benchmark 10 zadań `CC=22..101` (`ab-20261213-stress10/REPORT.md`)](docs/analysis/ab-20261213-stress10/REPORT.md)

@@ -1,0 +1,12 @@
+Work only inside the current worktree directory. Do not commit, push, or modify files outside it.
+
+Ticket S10-SEARCH-MCP (semcod/search):
+Reduce cyclomatic complexity of `_call_tool` in `src/subactor_search/mcp_server.py` from CC=100 to at most 15 by splitting tool handlers into a dispatch table and cohesive helpers while preserving MCP outputs.
+
+Target file: `src/subactor_search/mcp_server.py`
+Target function: `_call_tool` (must achieve cyclomatic complexity <= 15, and avoid pushing complexity > 15 into any new/modified helper function).
+Verify before finishing:
+  /home/tom/.pyenv/versions/3.12.0/bin/python3 -c "import pathlib; from radon.complexity import cc_visit; bs=[b for b in cc_visit(pathlib.Path('src/subactor_search/mcp_server.py').read_text()) if b.name=='_call_tool']; print([(b.name, b.complexity) for b in bs]); assert bs and bs[0].complexity <= 15"
+  PYTHONPATH=src /home/tom/github/semcod/search/.venv/bin/python -m pytest -p no:wellmanifest_governance tests/test_mcp.py -q
+
+Do not modify test files. Reply exactly DONE when verification passes.

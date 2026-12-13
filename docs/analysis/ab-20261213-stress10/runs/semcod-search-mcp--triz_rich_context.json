@@ -1,0 +1,51 @@
+{
+  "task_id": "semcod-search-mcp",
+  "org": "semcod",
+  "repository": "semcod/search",
+  "ticket": "S10-SEARCH-MCP",
+  "rel_file": "src/subactor_search/mcp_server.py",
+  "function": "_call_tool",
+  "arm": "triz_rich_context",
+  "cc_tier": "monolith_ge55",
+  "policy_selected_mode": "triz_rich_context",
+  "agent_rc": 0,
+  "timed_out": false,
+  "duration_s": 57.172,
+  "target_cc_before": 100,
+  "target_cc_after": 3,
+  "file_max_cc_after": 15,
+  "smuggled_helpers": [],
+  "smuggled_count": 0,
+  "pytest": {
+    "returncode": 0,
+    "passed": true,
+    "passed_tests": 7,
+    "duration_s": 1.491,
+    "tail": ".......                                                                  [100%]\n7 passed in 0.43s"
+  },
+  "touched_tests": [],
+  "files_changed": [
+    "src/subactor_search/mcp_server.py"
+  ],
+  "insertions": 216,
+  "deletions": 184,
+  "churn": 400,
+  "fixed": true,
+  "failure_reasons": [],
+  "usage": {
+    "available": true,
+    "sessions": 1,
+    "session_ids": [
+      "ses_d8ee833d8ffe0ge8UoGb6FYtZK"
+    ],
+    "cost_usd": 0.013946,
+    "tokens": {
+      "input": 43855,
+      "output": 6404,
+      "reasoning": 4987,
+      "cache_read": 177792
+    }
+  },
+  "patch_path": "docs/analysis/ab-20261213-stress10/runs/semcod-search-mcp--triz_rich_context.patch",
+  "prompt_chars": 4607
+}

@@ -7,9 +7,11 @@ and live UriBus negative-memory telemetry without invoking an LLM.
 from __future__ import annotations
 
 import ast
+import json
 from pathlib import Path
 import re
 import shutil
+import sqlite3
 import subprocess
 from typing import Any
 import urllib.error
@@ -17,6 +19,17 @@ import urllib.error
 import triz_standard
 
 CONTEXT_SCHEMA = "wellmanifest.triz/rich-context/v1"
+READINESS_SCHEMA = "wellmanifest.triz/autonomy-readiness/v1"
+_AUTONOMY_UNITS = (
+    "subactor-coding-agent.service",
+    "subactor-pr-controller.service",
+    "subactor-repair-agent.service",
+    "subactor-autonom-user.service",
+    "willman-observation-autonomy.service",
+    "uritask-tellmesh-auto-resume.service",
+    "maskservice-domains-telemetry-test.service",
+    "subactor-host-doctor.service",
+)
 _SKIP_DIRS = frozenset({
     ".git", ".worktrees", ".venv", "venv", "__pycache__", "node_modules",
     "build", "dist", ".tox", ".mypy_cache", ".pytest_cache", ".ruff_cache",
@@ -347,3 +360,210 @@ def render_rich_agent_brief(
     if eco.get("markers"):
         sections.append(f"- **Ecosystem Contracts:** {', '.join(eco['markers'])}")
     return "\n".join(sections)
+
+
+def _read_json_safe(path: Path) -> dict[str, Any]:
+    if not path.is_file():
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except (OSError, json.JSONDecodeError):
+        return {}
+
+
+def _probe_systemd_units(units: tuple[str, ...] = _AUTONOMY_UNITS) -> dict[str, Any]:
+    statuses: dict[str, dict[str, str]] = {}
+    failed: list[str] = []
+    healthy: list[str] = []
+    for unit in units:
+        try:
+            res = subprocess.run(
+                ["systemctl", "--user", "show", unit, "-p", "Result,ExecMainStatus,ActiveState"],
+                capture_output=True, text=True, timeout=3.0, check=False,
+            )
+            if res.returncode != 0:
+                continue
+            kv: dict[str, str] = {}
+            for line in res.stdout.splitlines():
+                if "=" in line:
+                    k, v = line.split("=", 1)
+                    kv[k.strip()] = v.strip()
+            statuses[unit] = kv
+            if kv.get("Result") == "success" and kv.get("ExecMainStatus") in ("0", ""):
+                healthy.append(unit)
+            else:
+                failed.append(unit)
+        except (OSError, subprocess.TimeoutExpired):
+            continue
+    return {
+        "checked": len(statuses),
+        "healthy_count": len(healthy),
+        "failed_count": len(failed),
+        "failed_units": failed,
+        "units": statuses,
+    }
+
+
+def _summarize_ab_results(analysis_dir: Path) -> dict[str, Any]:
+    if not analysis_dir.is_dir():
+        return {"suites": [], "total_tasks": 0, "total_runs": 0}
+    suites: list[dict[str, Any]] = []
+    seen_tasks: set[str] = set()
+    total_runs = 0
+    base_fixed = base_runs = triz_fixed = triz_runs = smuggled_total = 0
+    base_cost = triz_cost = 0.0
+
+    for res_path in sorted(analysis_dir.glob("ab-*/results.json")):
+        data = _read_json_safe(res_path)
+        records = data.get("records") or []
+        if not records:
+            continue
+        suite_name = res_path.parent.name
+        tasks = data.get("tasks") or []
+        seen_tasks.update(tasks)
+        total_runs += len(records)
+        arms = data.get("arms") or {}
+        b = arms.get("baseline") or {}
+        t = arms.get("triz_rich_context") or arms.get("triz_with_hotspots") or {}
+        base_runs += int(b.get("runs") or 0)
+        base_fixed += int(b.get("fixed") or 0)
+        base_cost += float(b.get("total_cost_usd") or 0.0)
+        triz_runs += int(t.get("runs") or 0)
+        triz_fixed += int(t.get("fixed") or 0)
+        triz_cost += float(t.get("total_cost_usd") or 0.0)
+        smuggled_total += sum(int(r.get("smuggled_count") or 0) for r in records)
+        suites.append({
+            "suite": suite_name,
+            "tasks": len(tasks),
+            "runs": len(records),
+            "baseline_fixed": f"{b.get('fixed', 0)}/{b.get('runs', 0)}",
+            "triz_fixed": f"{t.get('fixed', 0)}/{t.get('runs', 0)}",
+        })
+
+    cost_delta_pct = round(100.0 * (triz_cost - base_cost) / base_cost, 1) if base_cost > 0 else 0.0
+    return {
+        "suites": suites,
+        "total_tasks": len(seen_tasks),
+        "total_runs": total_runs,
+        "paired_baseline": {"fixed": base_fixed, "runs": base_runs, "cost_usd": round(base_cost, 6)},
+        "paired_triz": {"fixed": triz_fixed, "runs": triz_runs, "cost_usd": round(triz_cost, 6)},
+        "smuggled_total": smuggled_total,
+        "triz_vs_baseline_cost_delta_pct": cost_delta_pct,
+    }
+
+
+def audit_autonomy_readiness(
+    *,
+    uribus_base: str = triz_standard.DEFAULT_URIBUS_BASE,
+    sqlite_path: Path = Path("/home/tom/.local/state/subactor/willman-observation-autonomy/controller/autonomy.sqlite"),
+    auto_resume_state: Path = Path("/home/tom/github/uri-pot/uritask/.subactor/recovery/cotutorial/tellmesh-auto-resume-state.json"),
+    deferrals_path: Path = Path("/home/tom/.local/state/subactor-coding-agent/project_path_deferrals.json"),
+    wellman_registry: Path = Path("/home/tom/github/wellmanifest/wellman/src/wellman/registry.py"),
+    uribus_trigger_path: Path = Path("/home/tom/github/uri-pot/uritask/bench/uribus_trigger.py"),
+    analysis_dir: Path | None = None,
+    include_uribus: bool = True,
+    check_systemd: bool = True,
+) -> dict[str, Any]:
+    """Measure 6-stage operational readiness for autonomous execution with wellmanifest/triz."""
+    # Stage 1: Signal Detection (SQLite + UriBus)
+    sqlite_audit: dict[str, Any] = {"available": False}
+    if Path(sqlite_path).is_file():
+        try:
+            res_sq = triz_standard.audit_autonomy_sqlite(Path(sqlite_path))
+            sqlite_audit = {
+                "available": True,
+                "total": res_sq["total"],
+                "mapped_count": res_sq["mapped_count"],
+                "coverage_pct": res_sq["coverage_pct"],
+                "by_state": res_sq["by_state"],
+                "by_canonical_code": res_sq["by_canonical_code"],
+            }
+        except (OSError, sqlite3.Error, ValueError) as exc:
+            sqlite_audit = {"available": False, "error": str(exc)}
+
+    uribus_audit: dict[str, Any] = {"available": False}
+    if include_uribus:
+        try:
+            res_ub = triz_standard.audit_uribus_blockers(base=uribus_base, timeout=5.0)
+            uribus_audit = {
+                "available": True,
+                "handlers_count": res_ub["handlers_count"],
+                "total_failed": res_ub["total_failed"],
+                "plan_to_log_conversion_rate": (res_ub.get("plan_to_log") or {}).get("conversion_rate"),
+                "failure_class_coverage_pct": res_ub["failure_class_audit"]["coverage_pct"],
+                "reason_code_coverage_pct": res_ub["reason_code_audit"]["coverage_pct"],
+            }
+        except (OSError, ValueError, urllib.error.URLError) as exc:
+            uribus_audit = {"available": False, "error": str(exc)}
+
+    # Stage 2: Context Enrichment
+    bridge = triz_standard.load_failure_bridge()
+    bridge_count = len(bridge.get("signals") or {})
+
+    # Stage 3: Intake & Admission
+    deferrals = _read_json_safe(Path(deferrals_path))
+    deferrals_count = int(deferrals.get("count") or len(deferrals.get("ticket_ids") or []))
+    trigger_wired = False
+    if Path(uribus_trigger_path).is_file():
+        try:
+            trigger_wired = "triz" in Path(uribus_trigger_path).read_text(encoding="utf-8", errors="ignore").lower()
+        except OSError:
+            trigger_wired = False
+    awaiting_rule = int((sqlite_audit.get("by_state") or {}).get("awaiting_rule") or 0)
+
+    # Stage 4: Execution & Verification (A/B Evidence)
+    ab_summary = _summarize_ab_results(analysis_dir or (triz_standard.PACKAGE_ROOT / "docs" / "analysis"))
+
+    # Stage 5: Privileged Ops / TellMesh Auto-Resume
+    ar_data = _read_json_safe(Path(auto_resume_state))
+    completed_grants = len(ar_data.get("completed") or {})
+    failed_attempts = ar_data.get("failed_attempts") or {}
+    tripped_cbs = [k for k, v in failed_attempts.items() if isinstance(v, dict) and v.get("tripped")]
+
+    # Stage 6: Governance & Publication
+    reg_text = Path(wellman_registry).read_text(encoding="utf-8", errors="ignore") if Path(wellman_registry).is_file() else ""
+    triz_registered = "triz" in reg_text.lower()
+    uribus_registered = "uribus" in reg_text.lower()
+    systemd_info = _probe_systemd_units() if check_systemd else {"checked": 0, "healthy_count": 0, "failed_count": 0, "failed_units": []}
+    gov_lock_exists = (triz_standard.PACKAGE_ROOT / ".governance" / "manifest.lock.json").is_file()
+
+    stages = {
+        "stage_1_signal_detection": "AUTONOMOUS" if sqlite_audit.get("coverage_pct") == 100.0 and (not include_uribus or uribus_audit.get("available")) else "PARTIAL",
+        "stage_2_context_enrichment": "AUTONOMOUS" if bridge_count >= 37 else "PARTIAL",
+        "stage_3_intake_and_admission": "PARTIAL_BLOCKED" if (not trigger_wired or awaiting_rule > 0 or deferrals_count > 0) else "AUTONOMOUS",
+        "stage_4_execution_and_verification": "AUTONOMOUS" if ab_summary["paired_triz"]["runs"] > 0 and ab_summary["paired_triz"]["fixed"] == ab_summary["paired_triz"]["runs"] else "PARTIAL",
+        "stage_5_privileged_ops_tellmesh": "SEMI_AUTONOMOUS" if completed_grants > 0 else "MANUAL_GATE",
+        "stage_6_governance_and_publication": "GOVERNED_EXTERNAL" if (not triz_registered or not gov_lock_exists or systemd_info.get("failed_count", 0) > 0) else "AUTONOMOUS",
+    }
+
+    gaps: list[str] = []
+    if not trigger_wired:
+        gaps.append("uribus_trigger_not_yet_calling_triz_standard")
+    if awaiting_rule > 0:
+        gaps.append(f"willman_awaiting_rule_backlog:{awaiting_rule}")
+    if deferrals_count > 0:
+        gaps.append(f"coding_agent_project_path_deferrals:{deferrals_count}")
+    if tripped_cbs:
+        gaps.append(f"tellmesh_tripped_circuit_breakers:{len(tripped_cbs)}")
+    if not triz_registered:
+        gaps.append("wellmanifest_triz_not_in_wellman_registry")
+    if not gov_lock_exists:
+        gaps.append("missing_governance_manifest_lock_in_triz")
+    if systemd_info.get("failed_count", 0) > 0:
+        gaps.append(f"failed_autonomy_units:{','.join(systemd_info['failed_units'])}")
+
+    return {
+        "schema": READINESS_SCHEMA,
+        "authority": "ADVISORY",
+        "stages": stages,
+        "stage_details": {
+            "stage_1_signal_detection": {"sqlite": sqlite_audit, "uribus": uribus_audit},
+            "stage_2_context_enrichment": {"failure_bridge_rules": bridge_count, "zero_llm_enricher": True},
+            "stage_3_intake_and_admission": {"uribus_trigger_wired_triz": trigger_wired, "awaiting_rule_count": awaiting_rule, "coding_agent_deferrals": deferrals_count},
+            "stage_4_execution_and_verification": ab_summary,
+            "stage_5_privileged_ops_tellmesh": {"completed_grants": completed_grants, "tripped_circuit_breakers": tripped_cbs, "failed_attempt_keys": sorted(failed_attempts.keys())},
+            "stage_6_governance_and_publication": {"triz_registered_in_wellman": triz_registered, "uribus_registered_in_wellman": uribus_registered, "triz_gov_lock_exists": gov_lock_exists, "systemd": systemd_info},
+        },
+        "remaining_gaps": gaps,
+    }

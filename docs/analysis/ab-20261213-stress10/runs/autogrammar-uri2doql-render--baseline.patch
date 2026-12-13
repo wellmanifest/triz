@@ -1,0 +1,81 @@
+diff --git a/packages/uri2doql/src/uri2doql/query.py b/packages/uri2doql/src/uri2doql/query.py
+index 67e2121..7e262cf 100644
+--- a/packages/uri2doql/src/uri2doql/query.py
++++ b/packages/uri2doql/src/uri2doql/query.py
+@@ -64,44 +64,41 @@ def _render_partial(spec: doql.DoqlSpec, parts: list[str]) -> str:
+         return "".join(_render_app(spec))
+     if parts[0] == "deploy":
+         return "".join(_render_deploy(spec.deploy))
+-    if parts[0] == "entity" and len(parts) >= 2:
+-        entity = next((e for e in spec.entities if e.name == parts[1]), None)
+-        if entity is None:
+-            raise ValueError(f"entity not found: {parts[1]}")
+-        return "".join(_render_entity(entity))
+-    if parts[0] == "workflow" and len(parts) >= 2:
+-        workflow = next((w for w in spec.workflows if w.name == parts[1]), None)
+-        if workflow is None:
+-            raise ValueError(f"workflow not found: {parts[1]}")
+-        return "".join(_render_workflow(workflow))
+-    if parts[0] == "environment" and len(parts) >= 2:
+-        env = next((e for e in spec.environments if e.name == parts[1]), None)
+-        if env is None:
+-            raise ValueError(f"environment not found: {parts[1]}")
+-        return "".join(_render_environment(env))
+-    if parts[0] == "interface" and len(parts) >= 2:
+-        iface = next((i for i in spec.interfaces if i.type == parts[1] or i.name == parts[1]), None)
+-        if iface is None:
+-            raise ValueError(f"interface not found: {parts[1]}")
+-        if len(parts) >= 4 and parts[2] == "page":
+-            page = next((p for p in iface.pages if p.name == parts[3]), None)
+-            if page is None:
+-                raise ValueError(f"page not found: {parts[3]}")
+-            lines = [
+-                f'interface[type="{iface.type}"] page[name="{page.name}"] {{\n',
+-            ]
+-            if page.layout:
+-                lines.append(f"  layout: {page.layout};\n")
+-            if page.path:
+-                lines.append(f"  path: {page.path};\n")
+-            if page.entry:
+-                lines.append(f"  entry: {page.entry};\n")
+-            lines.append("}\n")
+-            return "".join(lines)
+-        return "".join(_render_interface(iface))
++    if len(parts) < 2:
++        raise ValueError(f"unsupported block path: {'/'.join(parts)}")
++
++    kind, name = parts[0], parts[1]
++    if kind == "entity":
++        return "".join(_render_entity(_find_named(spec.entities, name, "entity")))
++    if kind == "workflow":
++        return "".join(_render_workflow(_find_named(spec.workflows, name, "workflow")))
++    if kind == "environment":
++        return "".join(_render_environment(_find_named(spec.environments, name, "environment")))
++    if kind == "interface":
++        return _render_interface_partial(_find_interface(spec.interfaces, name), parts, _render_interface)
+     raise ValueError(f"unsupported block path: {'/'.join(parts)}")
+ 
+ 
++def _render_interface_partial(iface: Any, parts: list[str], render_interface: Any) -> str:
++    if len(parts) >= 4 and parts[2] == "page":
++        return _render_page(iface, _find_named(iface.pages, parts[3], "page"))
++    return "".join(render_interface(iface))
++
++
++def _render_page(iface: Any, page: Any) -> str:
++    lines = [
++        f'interface[type="{iface.type}"] page[name="{page.name}"] {{\n',
++    ]
++    if page.layout:
++        lines.append(f"  layout: {page.layout};\n")
++    if page.path:
++        lines.append(f"  path: {page.path};\n")
++    if page.entry:
++        lines.append(f"  entry: {page.entry};\n")
++    lines.append("}\n")
++    return "".join(lines)
++
++
+ def _find_named(items: Any, name: str, kind: str) -> Any:
+     found = next((item for item in items if item.name == name), None)
+     if found is None:

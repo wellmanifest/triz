@@ -1,0 +1,51 @@
+{
+  "task_id": "semcod-repo2brief-render",
+  "org": "semcod",
+  "repository": "semcod/repo2brief",
+  "ticket": "S10-REPO2BRIEF-RND",
+  "rel_file": "repo2brief/render.py",
+  "function": "render_markdown",
+  "arm": "triz_rich_context",
+  "cc_tier": "mid_22_33",
+  "policy_selected_mode": "triz_rich_context",
+  "agent_rc": 0,
+  "timed_out": false,
+  "duration_s": 42.182,
+  "target_cc_before": 28,
+  "target_cc_after": 2,
+  "file_max_cc_after": 13,
+  "smuggled_helpers": [],
+  "smuggled_count": 0,
+  "pytest": {
+    "returncode": 0,
+    "passed": true,
+    "passed_tests": 19,
+    "duration_s": 5.292,
+    "tail": "...................                                                      [100%]\n19 passed in 3.31s"
+  },
+  "touched_tests": [],
+  "files_changed": [
+    "repo2brief/render.py"
+  ],
+  "insertions": 49,
+  "deletions": 22,
+  "churn": 71,
+  "fixed": true,
+  "failure_reasons": [],
+  "usage": {
+    "available": true,
+    "sessions": 1,
+    "session_ids": [
+      "ses_d8ee49066ffeWAZnYEGBwoHLVt"
+    ],
+    "cost_usd": 0.009205,
+    "tokens": {
+      "input": 41662,
+      "output": 2926,
+      "reasoning": 1673,
+      "cache_read": 65536
+    }
+  },
+  "patch_path": "docs/analysis/ab-20261213-stress10/runs/semcod-repo2brief-render--triz_rich_context.patch",
+  "prompt_chars": 4088
+}

@@ -1,0 +1,51 @@
+{
+  "task_id": "autogrammar-sumd-ignore",
+  "org": "autogrammar",
+  "repository": "autogrammar/sumd",
+  "ticket": "S10-SUMD-IGN",
+  "rel_file": "sumd/extractor.py",
+  "function": "_path_matches_pattern_cached",
+  "arm": "triz_rich_context",
+  "cc_tier": "mid_22_33",
+  "policy_selected_mode": "triz_rich_context",
+  "agent_rc": 0,
+  "timed_out": false,
+  "duration_s": 59.972,
+  "target_cc_before": 26,
+  "target_cc_after": 6,
+  "file_max_cc_after": 25,
+  "smuggled_helpers": [],
+  "smuggled_count": 0,
+  "pytest": {
+    "returncode": 0,
+    "passed": true,
+    "passed_tests": 37,
+    "duration_s": 3.785,
+    "tail": ".....................................                                    [100%]\n37 passed in 0.36s"
+  },
+  "touched_tests": [],
+  "files_changed": [
+    "sumd/extractor.py"
+  ],
+  "insertions": 38,
+  "deletions": 42,
+  "churn": 80,
+  "fixed": true,
+  "failure_reasons": [],
+  "usage": {
+    "available": true,
+    "sessions": 1,
+    "session_ids": [
+      "ses_d8ee321c3ffeyygDtXaDiJ10J2"
+    ],
+    "cost_usd": 0.009055,
+    "tokens": {
+      "input": 32340,
+      "output": 2489,
+      "reasoning": 3464,
+      "cache_read": 210816
+    }
+  },
+  "patch_path": "docs/analysis/ab-20261213-stress10/runs/autogrammar-sumd-ignore--triz_rich_context.patch",
+  "prompt_chars": 4439
+}

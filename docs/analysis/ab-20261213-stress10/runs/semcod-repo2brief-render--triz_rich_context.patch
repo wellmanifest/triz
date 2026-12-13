@@ -1,0 +1,103 @@
+diff --git a/repo2brief/render.py b/repo2brief/render.py
+index 3048b64..63331f4 100644
+--- a/repo2brief/render.py
++++ b/repo2brief/render.py
+@@ -103,28 +103,28 @@ def render_mermaid(model: Workspace) -> str:
+     return "\n".join(lines) + "\n"
+ 
+ 
+-def render_markdown(model: Workspace, language: str = "pl") -> str:
+-    is_pl = language != "en"
+-    title = f"# Podsumowanie workspace: {model.name}" if is_pl else f"# Workspace summary: {model.name}"
+-    scan_status = model.to_dict()["scan_status"]
+-    complete = scan_status["complete"]
++def _scan_line(scan_status: dict, is_pl: bool) -> str:
+     if is_pl:
+-        scan_line = (
+-            "- Skan: **kompletny**"
+-            if complete
+-            else f"- Skan: **niekompletny**; pominięto {scan_status['skipped_files']} plików "
++        if scan_status["complete"]:
++            return "- Skan: **kompletny**"
++        return (
++            f"- Skan: **niekompletny**; pominięto {scan_status['skipped_files']} plików "
+             f"w {scan_status['truncated_repositories']} repozytoriach; błędy odczytu: "
+             f"{scan_status['scan_errors']} w {scan_status['error_repositories']} repozytoriach"
+         )
+-    else:
+-        scan_line = (
+-            "- Scan: **complete**"
+-            if complete
+-            else f"- Scan: **incomplete**; skipped {scan_status['skipped_files']} files "
+-            f"in {scan_status['truncated_repositories']} repositories; traversal errors: "
+-            f"{scan_status['scan_errors']} in {scan_status['error_repositories']} repositories"
+-        )
+-    lines = [title, "", f"- Schema: `{model.to_dict()['schema']}`", f"- Generated: `{model.generated_at}`", scan_line]
++    if scan_status["complete"]:
++        return "- Scan: **complete**"
++    return (
++        f"- Scan: **incomplete**; skipped {scan_status['skipped_files']} files "
++        f"in {scan_status['truncated_repositories']} repositories; traversal errors: "
++        f"{scan_status['scan_errors']} in {scan_status['error_repositories']} repositories"
++    )
++
++
++def _header_lines(model: Workspace, is_pl: bool, scan_line: str) -> list[str]:
++    data = model.to_dict()
++    title = f"# Podsumowanie workspace: {model.name}" if is_pl else f"# Workspace summary: {model.name}"
++    lines = [title, "", f"- Schema: `{data['schema']}`", f"- Generated: `{model.generated_at}`", scan_line]
+     if is_pl:
+         lines.extend(
+             [
+@@ -149,15 +149,31 @@ def render_markdown(model: Workspace, language: str = "pl") -> str:
+                 f"The scan found {len(model.relations)} declared dependencies between manifests.",
+             ]
+         )
+-    lines.extend(["", "## Architektura" if is_pl else "## Architecture", "", "```mermaid", render_mermaid(model).rstrip(), "```", ""])
+-    lines.extend(["## Repozytoria" if is_pl else "## Repositories", "", "| Repozytorium | Pakiet | Język | Wersja projektu | Dyrektywa języka | Toolchain | Manifest | Pliki źródłowe | Stan |" if is_pl else "| Repository | Package | Language | Project version | Language directive | Toolchain | Manifest | Source files | State |", "|---|---|---|---:|---|---|---|---:|---|"])
++    return lines
++
++
++def _repository_table_lines(model: Workspace, is_pl: bool) -> list[str]:
++    header = (
++        "| Repozytorium | Pakiet | Język | Wersja projektu | Dyrektywa języka | Toolchain | Manifest | Pliki źródłowe | Stan |"
++        if is_pl
++        else "| Repository | Package | Language | Project version | Language directive | Toolchain | Manifest | Source files | State |"
++    )
++    lines = ["## Repozytoria" if is_pl else "## Repositories", "", header, "|---|---|---|---:|---|---|---|---:|---|"]
+     for repo in model.repositories:
+         state = ("zmienione" if repo.dirty else "czyste") if is_pl else ("dirty" if repo.dirty else "clean")
+         lines.append(f"| `{repo.id}` | `{repo.package_name}` | {repo.primary_language} | `{repo.version}` | `{repo.language_version}` | `{repo.toolchain_version}` | {repo.manifest_status} | {repo.source_files} | {state} |")
+-    lines.extend(["", "## Opisy" if is_pl else "## Descriptions", ""])
++    return lines
++
++
++def _description_lines(model: Workspace, language: str, is_pl: bool) -> list[str]:
++    lines = ["", "## Opisy" if is_pl else "## Descriptions", ""]
+     for repo in model.repositories:
+         lines.extend([f"### `{repo.id}`", "", repo.description or _repo_summary(repo, language), "", _repo_summary(repo, language), ""])
+-    lines.extend(["## Dowody" if is_pl else "## Evidence", "", "Każdy wpis wskazuje lokalne źródła użyte do wygenerowania modelu." if is_pl else "Each entry points to local sources used to build the model.", ""])
++    return lines
++
++
++def _evidence_lines(model: Workspace, is_pl: bool) -> list[str]:
++    lines = ["## Dowody" if is_pl else "## Evidence", "", "Każdy wpis wskazuje lokalne źródła użyte do wygenerowania modelu." if is_pl else "Each entry points to local sources used to build the model.", ""]
+     for repo in model.repositories:
+         lines.append(f"- `{repo.id}`: " + ", ".join(f"[{item.source}]({item.path})" for item in repo.evidence))
+     unresolved = [item for item in model.relations if item.target is None]
+@@ -169,4 +185,15 @@ def render_markdown(model: Workspace, language: str = "pl") -> str:
+                 f"- `{relation.source}` → `{relation.dependency}` "
+                 f"({relation.resolution_status}; {candidates})"
+             )
++    return lines
++
++
++def render_markdown(model: Workspace, language: str = "pl") -> str:
++    is_pl = language != "en"
++    scan_line = _scan_line(model.to_dict()["scan_status"], is_pl)
++    lines = _header_lines(model, is_pl, scan_line)
++    lines.extend(["", "## Architektura" if is_pl else "## Architecture", "", "```mermaid", render_mermaid(model).rstrip(), "```", ""])
++    lines.extend(_repository_table_lines(model, is_pl))
++    lines.extend(_description_lines(model, language, is_pl))
++    lines.extend(_evidence_lines(model, is_pl))
+     return "\n".join(lines).rstrip() + "\n"

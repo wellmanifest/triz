@@ -1,0 +1,51 @@
+{
+  "task_id": "semcod-fixos-nl-router",
+  "org": "semcod",
+  "repository": "semcod/fixos",
+  "ticket": "S10-FIXOS-NL",
+  "rel_file": "fixos/nl_router.py",
+  "function": "route_nl_to_uri",
+  "arm": "baseline",
+  "cc_tier": "monolith_ge55",
+  "policy_selected_mode": "baseline",
+  "agent_rc": 0,
+  "timed_out": false,
+  "duration_s": 79.944,
+  "target_cc_before": 55,
+  "target_cc_after": 13,
+  "file_max_cc_after": 36,
+  "smuggled_helpers": [],
+  "smuggled_count": 0,
+  "pytest": {
+    "returncode": 0,
+    "passed": true,
+    "passed_tests": 4,
+    "duration_s": 3.778,
+    "tail": "ion starts ==============================\nplatform linux -- Python 3.13.12, pytest-9.1.1, pluggy-1.6.0\nrootdir: /home/tom/github/semcod/fixos/.worktrees/triz-s10-semcod-fixos-nl-router-baseline\nconfigfile: pytest.ini (WARNING: ignoring pytest config in pyproject.toml!)\nplugins: cov-7.1.0, sugar-1.1.1, mock-3.15.1, anyio-4.14.2, timeout-2.4.0, xdist-3.8.0\ntimeout: 30.0s\ntimeout method: thread\ntimeout func_only: False\ncollected 4 items\n\ntests/unit/test_nl_router.py ....                                        [100%]\n\n============================== 4 passed in 2.16s ==============================="
+  },
+  "touched_tests": [],
+  "files_changed": [
+    "fixos/nl_router.py"
+  ],
+  "insertions": 389,
+  "deletions": 215,
+  "churn": 604,
+  "fixed": true,
+  "failure_reasons": [],
+  "usage": {
+    "available": true,
+    "sessions": 1,
+    "session_ids": [
+      "ses_d8ee8ccf1ffewdnXPyg9XKEWTd"
+    ],
+    "cost_usd": 0.021018,
+    "tokens": {
+      "input": 79574,
+      "output": 6267,
+      "reasoning": 5915,
+      "cache_read": 590848
+    }
+  },
+  "patch_path": "docs/analysis/ab-20261213-stress10/runs/semcod-fixos-nl-router--baseline.patch",
+  "prompt_chars": 1031
+}

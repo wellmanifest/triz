@@ -1,0 +1,415 @@
+diff --git a/src/subactor_search/mcp_server.py b/src/subactor_search/mcp_server.py
+index 4a2a3fb..8092d6a 100644
+--- a/src/subactor_search/mcp_server.py
++++ b/src/subactor_search/mcp_server.py
+@@ -287,194 +287,226 @@ def _arguments(params: Any, allowed: frozenset[str]) -> dict[str, Any]:
+     return params
+ 
+ 
+-def _call_tool(name: Any, arguments: Any, db_path: Path) -> dict[str, Any]:
+-    if not isinstance(name, str) or name not in TOOL_NAMES:
+-        raise LookupError("tool_not_found")
++_STAGES = frozenset({"extract", "validate", "generate", "execute"})
++_EFFECTS = frozenset({"pure", "read", "write", "controlled-effects", "system-effects"})
+ 
+-    if name in {"search_projects", "search_intents"}:
+-        allowed = (
+-            frozenset({"query", "mode", "format", "io", "rerank", "limit"})
+-            if name == "search_intents"
+-            else frozenset({"query", "mode", "format", "limit", "group_by_project"})
+-        )
+-        args = _arguments(arguments, allowed)
+-        query = args.get("query")
+-        if not isinstance(query, str) or not query.strip() or len(query) > 2000:
+-            raise ValueError("query_must_be_1_to_2000_characters")
+-        mode = args.get("mode", "auto")
+-        if mode not in {"auto", "dsl", "nl"}:
+-            raise ValueError("mode_must_be_auto_dsl_or_nl")
+-        fmt = args.get("format", "json")
+-        if fmt not in {"json", "toon"}:
+-            raise ValueError("format_must_be_json_or_toon")
+-        limit_param = args.get("limit")
+-        if limit_param is not None:
+-            if isinstance(limit_param, bool) or not isinstance(limit_param, int) or not 1 <= limit_param <= 50:
+-                raise ValueError("limit_must_be_1_to_50")
+-        if name == "search_intents":
+-            io_param = args.get("io")
+-            if io_param is not None and io_param not in {"declared", "inferred"}:
+-                raise ValueError("io_must_be_declared_or_inferred")
+-            rerank_param = args.get("rerank")
+-            if rerank_param is not None and not isinstance(rerank_param, bool):
+-                raise ValueError("rerank_must_be_boolean")
+-            return search_intents(db_path, query, mode, io=io_param, rerank=rerank_param, limit=limit_param)
+-        group_param = args.get("group_by_project", False)
+-        if not isinstance(group_param, bool):
+-            raise ValueError("group_by_project_must_be_boolean")
+-        return ask(db_path, query, mode, limit=limit_param, group_by_project=group_param)
+-
+-    if name == "similar_projects":
+-        args = _arguments(arguments, frozenset({"project", "org", "limit", "format"}))
+-        target_proj = args.get("project")
+-        if not isinstance(target_proj, str) or not target_proj.strip() or len(target_proj) > 200:
+-            raise ValueError("project_must_be_1_to_200_characters")
+-        org_param = args.get("org", "*")
+-        if not isinstance(org_param, str) or not org_param.strip() or len(org_param) > 200:
+-            raise ValueError("org_must_be_1_to_200_characters")
+-        limit_param = args.get("limit", 10)
+-        if isinstance(limit_param, bool) or not isinstance(limit_param, int) or not 1 <= limit_param <= 50:
+-            raise ValueError("limit_must_be_1_to_50")
+-        fmt = args.get("format", "json")
+-        if fmt not in {"json", "toon"}:
+-            raise ValueError("format_must_be_json_or_toon")
+-        return similar_projects(db_path, target_proj, limit=limit_param, org=org_param)
+-
+-    if name == "list_projects":
+-        args = _arguments(arguments, frozenset({"pattern", "limit"}))
+-        pattern = args.get("pattern", "*")
+-        if not isinstance(pattern, str) or not pattern or len(pattern) > 200:
+-            raise ValueError("pattern_must_be_1_to_200_characters")
+-        limit = args.get("limit", 100)
+-        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 10000:
+-            raise ValueError("limit_must_be_1_to_10000")
+-        return {"projects": projects(db_path, pattern, limit)}
+-
+-    if name == "find_toolchain":
+-        args = _arguments(arguments, frozenset({"input", "output", "max_depth", "limit", "format", "via", "stage", "max_effect"}))
+-        inp = args.get("input")
+-        out = args.get("output")
+-        if not isinstance(inp, str) or not inp.strip() or len(inp) > 100:
+-            raise ValueError("input_must_be_1_to_100_characters")
+-        if not isinstance(out, str) or not out.strip() or len(out) > 100:
+-            raise ValueError("output_must_be_1_to_100_characters")
+-        max_depth = args.get("max_depth", 2)
+-        if isinstance(max_depth, bool) or not isinstance(max_depth, int) or not 1 <= max_depth <= 3:
+-            raise ValueError("max_depth_must_be_1_to_3")
+-        limit = args.get("limit", 10)
+-        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 20:
+-            raise ValueError("limit_must_be_1_to_20")
+-        via = args.get("via")
+-        if via is not None:
+-            if not isinstance(via, str) or not via.strip() or len(via) > 100:
+-                raise ValueError("via_must_be_1_to_100_characters")
+-            via = via.strip()
+-        stage = args.get("stage")
+-        if stage is not None and stage not in {"extract", "validate", "generate", "execute"}:
+-            raise ValueError("stage_must_be_extract_validate_generate_or_execute")
+-        max_effect = args.get("max_effect")
+-        if max_effect is not None and max_effect not in {"pure", "read", "write", "controlled-effects", "system-effects"}:
+-            raise ValueError("invalid_max_effect")
+-        fmt = args.get("format", "json")
+-        if fmt not in {"json", "toon", "mermaid", "plan"}:
+-            raise ValueError("format_must_be_json_toon_mermaid_or_plan")
+-        result = find_toolchains(db_path, inp, out, max_depth, limit, via=via, stage=stage, max_effect=max_effect)
+-        if fmt == "plan":
+-            return format_pipeline_plan(result)
+-        return result
+-
+-    if name == "validate_pipeline_plan":
+-        args = _arguments(arguments, frozenset({"plan"}))
+-        plan = args.get("plan")
+-        if not isinstance(plan, dict):
+-            raise ValueError("plan_must_be_an_object")
+-        return validate_pipeline_plan(plan)
+-
+-    if name == "simulate_pipeline_execution":
+-        args = _arguments(arguments, frozenset({"plan"}))
+-        plan = args.get("plan")
+-        if not isinstance(plan, dict):
+-            raise ValueError("plan_must_be_an_object")
+-        return simulate_pipeline_execution(plan)
+-
+-    if name == "diagnose_pipeline_gap":
+-        args = _arguments(arguments, frozenset({"input", "output", "max_depth", "format", "via", "stage", "max_effect"}))
+-        inp = args.get("input")
+-        out = args.get("output")
+-        if not isinstance(inp, str) or not inp.strip() or len(inp) > 100:
+-            raise ValueError("input_must_be_1_to_100_characters")
+-        if not isinstance(out, str) or not out.strip() or len(out) > 100:
+-            raise ValueError("output_must_be_1_to_100_characters")
+-        max_depth = args.get("max_depth", 2)
+-        if isinstance(max_depth, bool) or not isinstance(max_depth, int) or not 1 <= max_depth <= 3:
+-            raise ValueError("max_depth_must_be_1_to_3")
+-        via = args.get("via")
+-        if via is not None:
+-            if not isinstance(via, str) or not via.strip() or len(via) > 100:
+-                raise ValueError("via_must_be_1_to_100_characters")
+-            via = via.strip()
+-        stage = args.get("stage")
+-        if stage is not None and stage not in {"extract", "validate", "generate", "execute"}:
+-            raise ValueError("stage_must_be_extract_validate_generate_or_execute")
+-        max_effect = args.get("max_effect")
+-        if max_effect is not None and max_effect not in {"pure", "read", "write", "controlled-effects", "system-effects"}:
+-            raise ValueError("invalid_max_effect")
+-        fmt = args.get("format", "json")
+-        if fmt not in {"json", "toon"}:
+-            raise ValueError("format_must_be_json_or_toon")
+-        return diagnose_pipeline_gap(db_path, inp, out, max_depth, via=via, stage=stage, max_effect=max_effect)
+-
+-    if name == "check_outdated_dependencies":
+-        from .outdated import scan_outdated_dependencies
+-        args = _arguments(arguments, frozenset({"project", "ecosystem", "type", "offline", "format"}))
+-        root = Path.home() / "github"
+-        if not root.is_dir():
+-            root = db_path.parent
+-        return scan_outdated_dependencies(
+-            root=root,
+-            project_pattern=args.get("project", "*"),
+-            ecosystem=args.get("ecosystem", "all"),
+-            bump_type_filter=args.get("type", "all"),
+-            offline=args.get("offline", True),
+-        )
+ 
+-    if name == "extract_code_intents":
+-        args = _arguments(arguments, frozenset({"path", "format", "role", "stage"}))
+-        p_str = args.get("path")
+-        if not isinstance(p_str, str) or not p_str.strip() or len(p_str) > 1000:
+-            raise ValueError("path_must_be_1_to_1000_characters")
+-        fmt = args.get("format", "json")
+-        if fmt not in {"json", "toon"}:
+-            raise ValueError("format_must_be_json_or_toon")
+-        role = args.get("role")
+-        if role is not None and role not in {"command", "query", "orchestrator"}:
+-            raise ValueError("role_must_be_command_query_or_orchestrator")
+-        stage = args.get("stage")
+-        if stage is not None and stage not in {"extract", "validate", "generate", "execute"}:
+-            raise ValueError("stage_must_be_extract_validate_generate_or_execute")
+-        target_path = Path(p_str.strip())
+-        if not target_path.exists():
+-            raise ValueError("path_does_not_exist")
+-        schema = extract_project_code_intents(target_path)
+-        if not schema:
+-            raise ValueError("no_python_modules_found")
+-        doc = {"path": "code2schema.json", "body": json.dumps(schema), "digest": "live"}
+-        records, _, _ = adapt(doc)
+-        if role or stage:
+-            from .intent_code import filter_code_intents
+-            records = filter_code_intents(records, role=role, stage=stage)
+-        return {
+-            "schema": "subactor.search/code-intents/v1",
+-            "path": str(target_path),
+-            "role_filter": role,
+-            "stage_filter": stage,
+-            "modules_count": len(schema.get("modules", [])),
+-            "records_count": len(records),
+-            "records": records,
+-        }
++def _int_param(args: dict[str, Any], key: str, default: Any, low: int, high: int, error: str) -> int:
++    value = args.get(key, default)
++    if isinstance(value, bool) or not isinstance(value, int) or not low <= value <= high:
++        raise ValueError(error)
++    return value
++
++
++def _optional_int_param(args: dict[str, Any], key: str, low: int, high: int, error: str) -> int | None:
++    value = args.get(key)
++    if value is None:
++        return None
++    if isinstance(value, bool) or not isinstance(value, int) or not low <= value <= high:
++        raise ValueError(error)
++    return value
+ 
++
++def _bool_param(args: dict[str, Any], key: str, default: bool, error: str) -> bool:
++    value = args.get(key, default)
++    if not isinstance(value, bool):
++        raise ValueError(error)
++    return value
++
++
++def _optional_bool_param(args: dict[str, Any], key: str, error: str) -> bool | None:
++    value = args.get(key)
++    if value is not None and not isinstance(value, bool):
++        raise ValueError(error)
++    return value
++
++
++def _string_param(args: dict[str, Any], key: str, default: Any, max_length: int, error: str) -> str:
++    value = args.get(key, default)
++    if not isinstance(value, str) or not value.strip() or len(value) > max_length:
++        raise ValueError(error)
++    return value
++
++
++def _pattern_param(args: dict[str, Any], key: str, default: Any, max_length: int, error: str) -> str:
++    value = args.get(key, default)
++    if not isinstance(value, str) or not value or len(value) > max_length:
++        raise ValueError(error)
++    return value
++
++
++def _optional_string_param(args: dict[str, Any], key: str, max_length: int, error: str) -> str | None:
++    value = args.get(key)
++    if value is None:
++        return None
++    if not isinstance(value, str) or not value.strip() or len(value) > max_length:
++        raise ValueError(error)
++    return value.strip()
++
++
++def _enum_param(args: dict[str, Any], key: str, allowed: frozenset[str], error: str, default: Any = None) -> Any:
++    value = args.get(key, default)
++    if value is not None and value not in allowed:
++        raise ValueError(error)
++    return value
++
++
++def _handle_search_projects(arguments: Any, db_path: Path) -> dict[str, Any]:
++    args = _arguments(arguments, frozenset({"query", "mode", "format", "limit", "group_by_project"}))
++    query = _string_param(args, "query", None, 2000, "query_must_be_1_to_2000_characters")
++    mode = _enum_param(args, "mode", frozenset({"auto", "dsl", "nl"}), "mode_must_be_auto_dsl_or_nl", "auto")
++    _enum_param(args, "format", frozenset({"json", "toon"}), "format_must_be_json_or_toon", "json")
++    limit = _optional_int_param(args, "limit", 1, 50, "limit_must_be_1_to_50")
++    group = _bool_param(args, "group_by_project", False, "group_by_project_must_be_boolean")
++    return ask(db_path, query, mode, limit=limit, group_by_project=group)
++
++
++def _handle_search_intents(arguments: Any, db_path: Path) -> dict[str, Any]:
++    args = _arguments(arguments, frozenset({"query", "mode", "format", "io", "rerank", "limit"}))
++    query = _string_param(args, "query", None, 2000, "query_must_be_1_to_2000_characters")
++    mode = _enum_param(args, "mode", frozenset({"auto", "dsl", "nl"}), "mode_must_be_auto_dsl_or_nl", "auto")
++    _enum_param(args, "format", frozenset({"json", "toon"}), "format_must_be_json_or_toon", "json")
++    limit = _optional_int_param(args, "limit", 1, 50, "limit_must_be_1_to_50")
++    io_param = _enum_param(args, "io", frozenset({"declared", "inferred"}), "io_must_be_declared_or_inferred")
++    rerank = _optional_bool_param(args, "rerank", "rerank_must_be_boolean")
++    return search_intents(db_path, query, mode, io=io_param, rerank=rerank, limit=limit)
++
++
++def _handle_similar_projects(arguments: Any, db_path: Path) -> dict[str, Any]:
++    args = _arguments(arguments, frozenset({"project", "org", "limit", "format"}))
++    project = _string_param(args, "project", None, 200, "project_must_be_1_to_200_characters")
++    org = _string_param(args, "org", "*", 200, "org_must_be_1_to_200_characters")
++    limit = _int_param(args, "limit", 10, 1, 50, "limit_must_be_1_to_50")
++    _enum_param(args, "format", frozenset({"json", "toon"}), "format_must_be_json_or_toon", "json")
++    return similar_projects(db_path, project, limit=limit, org=org)
++
++
++def _handle_list_projects(arguments: Any, db_path: Path) -> dict[str, Any]:
++    args = _arguments(arguments, frozenset({"pattern", "limit"}))
++    pattern = _pattern_param(args, "pattern", "*", 200, "pattern_must_be_1_to_200_characters")
++    limit = _int_param(args, "limit", 100, 1, 10000, "limit_must_be_1_to_10000")
++    return {"projects": projects(db_path, pattern, limit)}
++
++
++def _handle_find_toolchain(arguments: Any, db_path: Path) -> dict[str, Any]:
++    args = _arguments(arguments, frozenset({"input", "output", "max_depth", "limit", "format", "via", "stage", "max_effect"}))
++    inp = _string_param(args, "input", None, 100, "input_must_be_1_to_100_characters")
++    out = _string_param(args, "output", None, 100, "output_must_be_1_to_100_characters")
++    max_depth = _int_param(args, "max_depth", 2, 1, 3, "max_depth_must_be_1_to_3")
++    limit = _int_param(args, "limit", 10, 1, 20, "limit_must_be_1_to_20")
++    via = _optional_string_param(args, "via", 100, "via_must_be_1_to_100_characters")
++    stage = _enum_param(args, "stage", _STAGES, "stage_must_be_extract_validate_generate_or_execute")
++    max_effect = _enum_param(args, "max_effect", _EFFECTS, "invalid_max_effect")
++    fmt = _enum_param(args, "format", frozenset({"json", "toon", "mermaid", "plan"}), "format_must_be_json_toon_mermaid_or_plan", "json")
++    result = find_toolchains(db_path, inp, out, max_depth, limit, via=via, stage=stage, max_effect=max_effect)
++    if fmt == "plan":
++        return format_pipeline_plan(result)
++    return result
++
++
++def _handle_plan(arguments: Any, func: Any) -> dict[str, Any]:
++    args = _arguments(arguments, frozenset({"plan"}))
++    plan = args.get("plan")
++    if not isinstance(plan, dict):
++        raise ValueError("plan_must_be_an_object")
++    return func(plan)
++
++
++def _handle_validate_pipeline_plan(arguments: Any, db_path: Path) -> dict[str, Any]:
++    return _handle_plan(arguments, validate_pipeline_plan)
++
++
++def _handle_simulate_pipeline_execution(arguments: Any, db_path: Path) -> dict[str, Any]:
++    return _handle_plan(arguments, simulate_pipeline_execution)
++
++
++def _handle_diagnose_pipeline_gap(arguments: Any, db_path: Path) -> dict[str, Any]:
++    args = _arguments(arguments, frozenset({"input", "output", "max_depth", "format", "via", "stage", "max_effect"}))
++    inp = _string_param(args, "input", None, 100, "input_must_be_1_to_100_characters")
++    out = _string_param(args, "output", None, 100, "output_must_be_1_to_100_characters")
++    max_depth = _int_param(args, "max_depth", 2, 1, 3, "max_depth_must_be_1_to_3")
++    via = _optional_string_param(args, "via", 100, "via_must_be_1_to_100_characters")
++    stage = _enum_param(args, "stage", _STAGES, "stage_must_be_extract_validate_generate_or_execute")
++    max_effect = _enum_param(args, "max_effect", _EFFECTS, "invalid_max_effect")
++    _enum_param(args, "format", frozenset({"json", "toon"}), "format_must_be_json_or_toon", "json")
++    return diagnose_pipeline_gap(db_path, inp, out, max_depth, via=via, stage=stage, max_effect=max_effect)
++
++
++def _handle_check_outdated_dependencies(arguments: Any, db_path: Path) -> dict[str, Any]:
++    from .outdated import scan_outdated_dependencies
++
++    args = _arguments(arguments, frozenset({"project", "ecosystem", "type", "offline", "format"}))
++    root = Path.home() / "github"
++    if not root.is_dir():
++        root = db_path.parent
++    return scan_outdated_dependencies(
++        root=root,
++        project_pattern=args.get("project", "*"),
++        ecosystem=args.get("ecosystem", "all"),
++        bump_type_filter=args.get("type", "all"),
++        offline=args.get("offline", True),
++    )
++
++
++def _handle_extract_code_intents(arguments: Any, db_path: Path) -> dict[str, Any]:
++    args = _arguments(arguments, frozenset({"path", "format", "role", "stage"}))
++    p_str = _string_param(args, "path", None, 1000, "path_must_be_1_to_1000_characters")
++    _enum_param(args, "format", frozenset({"json", "toon"}), "format_must_be_json_or_toon", "json")
++    role = _enum_param(args, "role", frozenset({"command", "query", "orchestrator"}), "role_must_be_command_query_or_orchestrator")
++    stage = _enum_param(args, "stage", _STAGES, "stage_must_be_extract_validate_generate_or_execute")
++    target_path = Path(p_str.strip())
++    if not target_path.exists():
++        raise ValueError("path_does_not_exist")
++    schema = extract_project_code_intents(target_path)
++    if not schema:
++        raise ValueError("no_python_modules_found")
++    doc = {"path": "code2schema.json", "body": json.dumps(schema), "digest": "live"}
++    records, _, _ = adapt(doc)
++    if role or stage:
++        from .intent_code import filter_code_intents
++
++        records = filter_code_intents(records, role=role, stage=stage)
++    return {
++        "schema": "subactor.search/code-intents/v1",
++        "path": str(target_path),
++        "role_filter": role,
++        "stage_filter": stage,
++        "modules_count": len(schema.get("modules", [])),
++        "records_count": len(records),
++        "records": records,
++    }
++
++
++def _handle_intent_schema(arguments: Any, db_path: Path) -> dict[str, Any]:
+     _arguments(arguments, frozenset())
+-    return intent_schema() if name == "intent_schema" else status(db_path)
++    return intent_schema()
++
++
++def _handle_index_status(arguments: Any, db_path: Path) -> dict[str, Any]:
++    _arguments(arguments, frozenset())
++    return status(db_path)
++
++
++_TOOL_HANDLERS: dict[str, Any] = {
++    "search_projects": _handle_search_projects,
++    "search_intents": _handle_search_intents,
++    "similar_projects": _handle_similar_projects,
++    "list_projects": _handle_list_projects,
++    "find_toolchain": _handle_find_toolchain,
++    "validate_pipeline_plan": _handle_validate_pipeline_plan,
++    "simulate_pipeline_execution": _handle_simulate_pipeline_execution,
++    "diagnose_pipeline_gap": _handle_diagnose_pipeline_gap,
++    "check_outdated_dependencies": _handle_check_outdated_dependencies,
++    "extract_code_intents": _handle_extract_code_intents,
++    "intent_schema": _handle_intent_schema,
++    "index_status": _handle_index_status,
++}
++
++
++def _call_tool(name: Any, arguments: Any, db_path: Path) -> dict[str, Any]:
++    if not isinstance(name, str) or name not in _TOOL_HANDLERS:
++        raise LookupError("tool_not_found")
++    return _TOOL_HANDLERS[name](arguments, db_path)
+ 
+ 
+ def _tool_response(name: Any, arguments: Any, db_path: Path) -> dict[str, Any]:

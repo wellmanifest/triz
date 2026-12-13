@@ -1,0 +1,51 @@
+{
+  "task_id": "autogrammar-sumd-ignore",
+  "org": "autogrammar",
+  "repository": "autogrammar/sumd",
+  "ticket": "S10-SUMD-IGN",
+  "rel_file": "sumd/extractor.py",
+  "function": "_path_matches_pattern_cached",
+  "arm": "baseline",
+  "cc_tier": "mid_22_33",
+  "policy_selected_mode": "baseline",
+  "agent_rc": 0,
+  "timed_out": false,
+  "duration_s": 45.218,
+  "target_cc_before": 26,
+  "target_cc_after": 5,
+  "file_max_cc_after": 25,
+  "smuggled_helpers": [],
+  "smuggled_count": 0,
+  "pytest": {
+    "returncode": 0,
+    "passed": true,
+    "passed_tests": 37,
+    "duration_s": 3.338,
+    "tail": ".....................................                                    [100%]\n37 passed in 0.31s"
+  },
+  "touched_tests": [],
+  "files_changed": [
+    "sumd/extractor.py"
+  ],
+  "insertions": 32,
+  "deletions": 51,
+  "churn": 83,
+  "fixed": true,
+  "failure_reasons": [],
+  "usage": {
+    "available": true,
+    "sessions": 1,
+    "session_ids": [
+      "ses_d8ee3f06cffeMmOMI5zpiuE5PV"
+    ],
+    "cost_usd": 0.010005,
+    "tokens": {
+      "input": 41699,
+      "output": 2227,
+      "reasoning": 3096,
+      "cache_read": 185600
+    }
+  },
+  "patch_path": "docs/analysis/ab-20261213-stress10/runs/autogrammar-sumd-ignore--baseline.patch",
+  "prompt_chars": 1050
+}

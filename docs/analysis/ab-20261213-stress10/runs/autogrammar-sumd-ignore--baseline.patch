@@ -1,0 +1,122 @@
+diff --git a/sumd/extractor.py b/sumd/extractor.py
+index f637c80..0838dcf 100644
+--- a/sumd/extractor.py
++++ b/sumd/extractor.py
+@@ -740,38 +740,52 @@ def _parse_ignore_file(ignore_path: Path) -> list[str]:
+     return patterns
+ 
+ 
+-def _match_dir_pattern(path: Path, path_str: str, dir_pattern: str) -> bool:
++def _has_wildcard(pattern: str) -> bool:
++    return any(c in pattern for c in ("*", "?", "["))
++
++
++def _match_dir_pattern(path_str: str, pattern: str) -> bool:
+     """Check if path matches a directory pattern (ends with /)."""
+-    globs = (dir_pattern, dir_pattern + "/*", "*/" + dir_pattern, "*/" + dir_pattern + "/*")
++    dir_pat = pattern[:-1]
++    parts = path_str.split("/")
++    if not _has_wildcard(dir_pat):
++        return dir_pat in parts
++    globs = (dir_pat, dir_pat + "/*", "*/" + dir_pat, "*/" + dir_pat + "/*")
+     if any(fnmatch.fnmatch(path_str, g) for g in globs):
+         return True
+-    return any(fnmatch.fnmatch(part, dir_pattern) for part in path.parts)
++    return any(fnmatch.fnmatch(part, dir_pat) for part in parts)
+ 
+ 
+ def _match_absolute_pattern(path_str: str, pattern: str) -> bool:
+     """Check if path matches an absolute pattern (starts with /)."""
+-    pattern = pattern[1:]
+-    return fnmatch.fnmatch(path_str, pattern) or fnmatch.fnmatch(path_str, pattern + "/*")
++    pat = pattern[1:]
++    if not _has_wildcard(pat):
++        return path_str == pat or path_str.startswith(pat + "/")
++    return fnmatch.fnmatch(path_str, pat) or fnmatch.fnmatch(path_str, pat + "/*")
+ 
+ 
+ def _match_recursive_pattern(path_str: str, pattern: str) -> bool:
+     """Check if path matches a recursive pattern (starts with **/)."""
+-    pattern = pattern[3:]
++    pat = pattern[3:]
++    if not _has_wildcard(pat):
++        return path_str == pat or path_str.endswith("/" + pat) or ("/" + pat + "/") in path_str
+     return (
+-        fnmatch.fnmatch(path_str, pattern)
+-        or fnmatch.fnmatch(path_str, "*/" + pattern)
+-        or fnmatch.fnmatch(path_str, "**/" + pattern)
++        fnmatch.fnmatch(path_str, pat)
++        or fnmatch.fnmatch(path_str, "*/" + pat)
++        or fnmatch.fnmatch(path_str, "**/" + pat)
+     )
+ 
+ 
+-def _match_regular_pattern(path: Path, path_str: str, pattern: str) -> bool:
++def _match_regular_pattern(path_str: str, pattern: str) -> bool:
+     """Check if path matches a regular pattern."""
++    parts = path_str.split("/")
++    if not _has_wildcard(pattern):
++        if "/" in pattern:
++            return path_str == pattern or path_str.endswith("/" + pattern) or ("/" + pattern + "/") in path_str
++        return pattern in parts
+     if fnmatch.fnmatch(path_str, pattern) or fnmatch.fnmatch(path_str, "*/" + pattern):
+         return True
+-    for part in path.parts:
+-        if fnmatch.fnmatch(part, pattern):
+-            return True
+-    return False
++    return any(fnmatch.fnmatch(part, pattern) for part in parts)
+ 
+ 
+ @functools.lru_cache(maxsize=16384)
+@@ -779,46 +793,13 @@ def _path_matches_pattern_cached(path_str: str, pattern: str) -> bool:
+     """Cached pattern matching on normalized POSIX path string."""
+     if pattern.startswith("!"):
+         return False
+-
+-    parts = path_str.split("/")
+-    has_wildcard = any(c in pattern for c in ("*", "?", "["))
+-
+     if pattern.endswith("/"):
+-        dir_pat = pattern[:-1]
+-        if not has_wildcard:
+-            return dir_pat in parts
+-        globs = (dir_pat, dir_pat + "/*", "*/" + dir_pat, "*/" + dir_pat + "/*")
+-        if any(fnmatch.fnmatch(path_str, g) for g in globs):
+-            return True
+-        return any(fnmatch.fnmatch(part, dir_pat) for part in parts)
+-
++        return _match_dir_pattern(path_str, pattern)
+     if pattern.startswith("/"):
+-        pat = pattern[1:]
+-        if not has_wildcard:
+-            return path_str == pat or path_str.startswith(pat + "/")
+-        return fnmatch.fnmatch(path_str, pat) or fnmatch.fnmatch(path_str, pat + "/*")
+-
++        return _match_absolute_pattern(path_str, pattern)
+     if pattern.startswith("**/"):
+-        pat = pattern[3:]
+-        if not has_wildcard:
+-            return path_str == pat or path_str.endswith("/" + pat) or ("/" + pat + "/") in path_str
+-        return (
+-            fnmatch.fnmatch(path_str, pat)
+-            or fnmatch.fnmatch(path_str, "*/" + pat)
+-            or fnmatch.fnmatch(path_str, "**/" + pat)
+-        )
+-
+-    if not has_wildcard:
+-        if "/" in pattern:
+-            return path_str == pattern or path_str.endswith("/" + pattern) or ("/" + pattern + "/") in path_str
+-        return pattern in parts
+-
+-    if fnmatch.fnmatch(path_str, pattern) or fnmatch.fnmatch(path_str, "*/" + pattern):
+-        return True
+-    for part in parts:
+-        if fnmatch.fnmatch(part, pattern):
+-            return True
+-    return False
++        return _match_recursive_pattern(path_str, pattern)
++    return _match_regular_pattern(path_str, pattern)
+ 
+ 
+ def _path_matches_pattern(path: Path, pattern: str) -> bool:

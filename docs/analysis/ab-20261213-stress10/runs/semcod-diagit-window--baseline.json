@@ -1,0 +1,51 @@
+{
+  "task_id": "semcod-diagit-window",
+  "org": "semcod",
+  "repository": "semcod/diagit",
+  "ticket": "S10-DIAGIT-WIN",
+  "rel_file": "src/diagit/infrastructure/projection.py",
+  "function": "window_comparison",
+  "arm": "baseline",
+  "cc_tier": "monolith_ge55",
+  "policy_selected_mode": "baseline",
+  "agent_rc": 0,
+  "timed_out": false,
+  "duration_s": 57.174,
+  "target_cc_before": 61,
+  "target_cc_after": 9,
+  "file_max_cc_after": 33,
+  "smuggled_helpers": [],
+  "smuggled_count": 0,
+  "pytest": {
+    "returncode": 0,
+    "passed": true,
+    "passed_tests": 10,
+    "duration_s": 1.602,
+    "tail": "..........                                                               [100%]\n10 passed in 1.28s"
+  },
+  "touched_tests": [],
+  "files_changed": [
+    "src/diagit/infrastructure/projection.py"
+  ],
+  "insertions": 281,
+  "deletions": 158,
+  "churn": 439,
+  "fixed": true,
+  "failure_reasons": [],
+  "usage": {
+    "available": true,
+    "sessions": 1,
+    "session_ids": [
+      "ses_d8ee73ea1ffemFSotXPkQ5S67F"
+    ],
+    "cost_usd": 0.016242,
+    "tokens": {
+      "input": 45483,
+      "output": 3745,
+      "reasoning": 10695,
+      "cache_read": 251904
+    }
+  },
+  "patch_path": "docs/analysis/ab-20261213-stress10/runs/semcod-diagit-window--baseline.patch",
+  "prompt_chars": 1148
+}

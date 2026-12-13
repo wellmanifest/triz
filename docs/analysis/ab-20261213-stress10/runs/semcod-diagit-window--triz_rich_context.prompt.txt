@@ -1,0 +1,38 @@
+Work only inside the current worktree directory. Do not commit, push, or modify files outside it.
+
+Ticket S10-DIAGIT-WIN (semcod/diagit):
+Reduce cyclomatic complexity of `window_comparison` in `src/diagit/infrastructure/projection.py` from CC=61 to at most 15 by extracting cohesive helper functions while preserving exact comparison output and tests.
+
+Target file: `src/diagit/infrastructure/projection.py`
+Target function: `window_comparison` (must achieve cyclomatic complexity <= 15, and avoid pushing complexity > 15 into any new/modified helper function).
+Verify before finishing:
+  /home/tom/.pyenv/versions/3.12.0/bin/python3 -c "import pathlib; from radon.complexity import cc_visit; bs=[b for b in cc_visit(pathlib.Path('src/diagit/infrastructure/projection.py').read_text()) if b.name=='window_comparison']; print([(b.name, b.complexity) for b in bs]); assert bs and bs[0].complexity <= 15"
+  PYTHONPATH=src /home/tom/github/semcod/diagit/.venv/bin/python -m pytest -p no:wellmanifest_governance tests/test_projection_migration.py tests/test_window_comparison.py -q
+
+Do not modify test files. Reply exactly DONE when verification passes.
+
+## Most TRIZ Guidance (`CODE_COMPLEXITY_OVER_LIMIT` · Authority: `ADVISORY`)
+- **Contradiction (`34:36`):** improve `#34 Ease of repair` without worsening `#36 Device complexity`.
+- **IFR / Direction:** Decompose monolithic dispatch/audit functions into table-driven or cohesive single-purpose helpers without smuggling complexity into bloated sub-functions.
+- **Physical Separation (`between_whole_and_parts` — Separation between Whole and Parts):** Cały system posiada cechę A, podczas gdy pojedyncze części (lub poziom mikro) posiadają cechę przeciwną nie-A.
+- **Target:** `src/diagit/infrastructure/projection.py::window_comparison`
+- **Patent-Frequency Top Principles (consider in this exact order before editing):**
+  - `#35 Parameter changes`: Przełączenie parametru porównania kwalifikacji z `git HEAD` na hash powierzchni funkcjonalnej lub parametr `risk_tier`.
+  - `#1 Segmentation`: Podział monolitycznej funkcji o wysokim CC na małe helpery lub wsadowe partie repozytoriów równolegle.
+  - `#13 The other way round`: Zamiast uruchamiać pełną kwalifikację co 15 minut na każdym HEAD, wyzwalaj ją wyłącznie przy zmianie hasha obserwowanego pakietu lub zdarzeniu.
+  - `#11 Beforehand cushioning`: Circuit breaker (`max_failures=2` + eskalacja UriBus) w `tellmesh-resume-approved` oraz fail-closed braki w testach.
+- **Project Reality Hotspots:**
+  - `src/diagit/infrastructure/projection.py` (LOC=1229, over_limit=4): `window_comparison` L699-L938: CC=61, `_run_scoped_state` L983-L1076: CC=33, `organization_summary` L583-L621: CC=19, `_classify_comparability` L1112-L1142: CC=19, `_apply_event` L134-L313: CC=15, `organization_findings` L625-L675: CC=13, `_run_scoped_repositories` L963-L981: CC=10, `_diff_window_findings` L1160-L1202: CC=10
+- **Structural Invariants:**
+  - Keep `window_comparison` and EVERY newly added or modified helper at CC <= 15 (no complexity smuggling).
+  - Do NOT refactor untouched pre-existing functions or alter test files.
+  - Verify exact suite preservation with: `PYTHONPATH=src /home/tom/github/semcod/diagit/.venv/bin/python -m pytest -p no:wellmanifest_governance tests/test_projection_migration.py tests/test_window_comparison.py -q`.
+- **Recommended Autonomy Lane:** `code_repair` (`Extract cohesive single-purpose helpers (#1/#35) and preserve behavior via AST/test probes (#13)`)
+## Ecosystem & Execution Context (`triz_context` · `$0` static/telemetry)
+- **Callees inside `window_comparison`:** _parse_utc_timestamp, _normalize_selectors, fetchall, sort, _select_window_baseline, _classify_comparability, _diff_window_findings, fromtimestamp, _run_scoped_state, resolve, execute, _format_utc_timestamp, _summarize_window_run, expanduser, total_seconds
+- **External Callers in repo:** (none in src — local entrypoint or CLI)
+- **Covering Tests:** direct=(none); module=(none)
+- **Evidence Gaps:** cc_over_limit:window_comparison=61>15, no_direct_symbol_test_mention
+- **Recent File History (`git log -n 5`):** c275b49 fix(diagit): scope-matched window baseline and inventory-only coverage counts (ticket-081) | d792692 fix(lint): satisfy ruff UP017 and SIM118 rules for window comparison (ticket-080) | b7b6599 feat(query): add read-only UTC window audit comparison for PLF-21655 (ticket-080) | 33fb004 fix(projection): report an unfinished audit run in the fleet summary [ticket-078] | 87bc8b9 fix(perf): resolve performance audit findings and adopt wellman baseline standards (ticket-059)
+- **UriBus Telemetry:** cb_tripped=False, streak=0, repo_failures_24h=0, fleet_failures_24h=400
+- **Ecosystem Contracts:** wellmanifest/new-project (.governance/manifest.json), python/pyproject.toml

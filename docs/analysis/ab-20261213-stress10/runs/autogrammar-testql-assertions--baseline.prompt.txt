@@ -1,0 +1,12 @@
+Work only inside the current worktree directory. Do not commit, push, or modify files outside it.
+
+Ticket S10-TESTQL-ASRT (autogrammar/testql):
+Reduce cyclomatic complexity of `parse_assertion_suite` in `testql/assertion_suite.py` from CC=22 to at most 15 by extracting cohesive parser helpers while preserving exact parsed assertion suites.
+
+Target file: `testql/assertion_suite.py`
+Target function: `parse_assertion_suite` (must achieve cyclomatic complexity <= 15, and avoid pushing complexity > 15 into any new/modified helper function).
+Verify before finishing:
+  /home/tom/.pyenv/versions/3.12.0/bin/python3 -c "import pathlib; from radon.complexity import cc_visit; bs=[b for b in cc_visit(pathlib.Path('testql/assertion_suite.py').read_text()) if b.name=='parse_assertion_suite']; print([(b.name, b.complexity) for b in bs]); assert bs and bs[0].complexity <= 15"
+  PYTHONPATH=. /home/tom/.pyenv/versions/3.12.0/bin/python3 -m pytest --no-cov -p no:wellmanifest_governance tests/test_assertion_suite.py -q
+
+Do not modify test files. Reply exactly DONE when verification passes.

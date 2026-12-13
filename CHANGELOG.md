@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.0 - 2026-12-13
+
+- Added 6-stage live Autonomous Readiness Auditor (`audit_autonomy_readiness()` in `src/triz_context.py` + CLI `audit-autonomy-readiness` in `src/triz_standard.py`), assessing signal detection (`AUTONOMOUS`), zero-LLM context enrichment (`AUTONOMOUS`), intake/admission (`PARTIAL_BLOCKED`), execution/verification (`AUTONOMOUS`), TellMesh privileged ops (`SEMI_AUTONOMOUS`), and governance/publication (`GOVERNED_EXTERNAL`).
+- Executed 10-task cross-ecosystem stress benchmark ([`scripts/triz_stress10_ab.py`](scripts/triz_stress10_ab.py), `20` runs across `10` distinct targets `CC=22..101` in `semcod/*`, `autogrammar/*`, `uritime/*`, `maskservice/*`: `20/20` fixed, `0` smuggled helpers, published live to UriBus `uribus-plan-ef67afed29bd4d91` / `uribus-log-ef67afed29bd4d91`), plus fixed symlinked worktree cost attribution (`semcod/search -> find`, `semcod/repo2brief -> multigit-com/repo2brief`) in `opencode.db`.
+- Synthesized combined 18-task (`36` paired runs, `14` repositories, `4` organizations) findings and explicit remaining work/test gaps in `docs/analysis/autonomy-readiness-and-stress10-20261213.md`.
+
 ## 0.6.0 - 2026-12-13
 
 - Added loopback-only live UriBus client helpers (`call_uribus`, `fetch_uribus_status`, `query_uribus_circuit_breaker`, `audit_uribus_blockers`, `publish_uribus_eval`) plus CLI `audit-uribus` and `publish-uribus` in `src/triz_standard.py`.

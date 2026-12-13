@@ -174,6 +174,35 @@ def test_uribus_loopback_validation_and_triz_context(tmp_path: Path) -> None:
     assert "Mode: `facts_only`" in facts_only
     assert "Most TRIZ Guidance" not in facts_only
 
+    # Readiness auditor with synthetic paths (no live network/systemd required)
+    syn_db = tmp_path / "syn_autonomy.sqlite"
+    with sqlite3.connect(syn_db) as conn:
+        conn.execute("CREATE TABLE incidents (key TEXT PRIMARY KEY, observation TEXT NOT NULL, state TEXT NOT NULL)")
+        conn.execute(
+            "INSERT INTO incidents VALUES (?, ?, ?)",
+            ("s1", json.dumps({"code": "WMX-WINDOW-LOAD-FAILED"}), "awaiting_rule"),
+        )
+    syn_ar = tmp_path / "auto_resume.json"
+    syn_ar.write_text(json.dumps({"completed": {"dec_1": {"ok": True}}, "failed_attempts": {}}), encoding="utf-8")
+    syn_def = tmp_path / "deferrals.json"
+    syn_def.write_text(json.dumps({"count": 5, "ticket_ids": ["PLF-1"]}), encoding="utf-8")
+    readiness = triz_context.audit_autonomy_readiness(
+        sqlite_path=syn_db,
+        auto_resume_state=syn_ar,
+        deferrals_path=syn_def,
+        wellman_registry=tmp_path / "missing_reg.py",
+        uribus_trigger_path=tmp_path / "missing_trigger.py",
+        include_uribus=False,
+        check_systemd=False,
+    )
+    assert readiness["schema"] == "wellmanifest.triz/autonomy-readiness/v1"
+    assert readiness["authority"] == "ADVISORY"
+    assert readiness["stages"]["stage_1_signal_detection"] == "AUTONOMOUS"
+    assert readiness["stages"]["stage_2_context_enrichment"] == "AUTONOMOUS"
+    assert readiness["stages"]["stage_5_privileged_ops_tellmesh"] == "SEMI_AUTONOMOUS"
+    assert "willman_awaiting_rule_backlog:1" in readiness["remaining_gaps"]
+    assert "coding_agent_project_path_deferrals:5" in readiness["remaining_gaps"]
+
 
 def test_render_agent_brief_and_signal_audit(tmp_path: Path) -> None:
     brief = render_agent_brief(
@@ -370,6 +399,15 @@ def test_cli_smoke(tmp_path: Path) -> None:
     assert r_enrich.returncode == 0
     assert "Ecosystem & Execution Context" in r_enrich.stdout
     assert "Most TRIZ Guidance" in r_enrich.stdout
+
+    r_ready = subprocess.run(
+        [sys.executable, "-m", "triz_standard", "audit-autonomy-readiness", "--no-uribus", "--no-systemd"],
+        cwd=ROOT, env=env, capture_output=True, text=True, check=False,
+    )
+    assert r_ready.returncode == 0
+    ready_out = json.loads(r_ready.stdout)
+    assert ready_out["schema"] == "wellmanifest.triz/autonomy-readiness/v1"
+    assert ready_out["authority"] == "ADVISORY"
 
     r_draft_bad = subprocess.run(
         [sys.executable, "-m", "triz_standard", "export-planfile-draft", str(bad_file)],

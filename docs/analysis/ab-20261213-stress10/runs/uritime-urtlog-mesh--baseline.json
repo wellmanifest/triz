@@ -1,0 +1,51 @@
+{
+  "task_id": "uritime-urtlog-mesh",
+  "org": "uritime",
+  "repository": "uritime/urtlog",
+  "ticket": "S10-URTLOG-MESH",
+  "rel_file": "src/urtlog/mesh_comm.py",
+  "function": "_adapt_single_evops_entry",
+  "arm": "baseline",
+  "cc_tier": "monolith_ge55",
+  "policy_selected_mode": "baseline",
+  "agent_rc": 0,
+  "timed_out": false,
+  "duration_s": 51.387,
+  "target_cc_before": 101,
+  "target_cc_after": 7,
+  "file_max_cc_after": 44,
+  "smuggled_helpers": [],
+  "smuggled_count": 0,
+  "pytest": {
+    "returncode": 0,
+    "passed": true,
+    "passed_tests": 8,
+    "duration_s": 1.567,
+    "tail": "........                                                                 [100%]\n8 passed in 0.89s"
+  },
+  "touched_tests": [],
+  "files_changed": [
+    "src/urtlog/mesh_comm.py"
+  ],
+  "insertions": 135,
+  "deletions": 19,
+  "churn": 154,
+  "fixed": true,
+  "failure_reasons": [],
+  "usage": {
+    "available": true,
+    "sessions": 1,
+    "session_ids": [
+      "ses_d8ee2194cffePzz4ca6NUkWxTl"
+    ],
+    "cost_usd": 0.01351,
+    "tokens": {
+      "input": 43494,
+      "output": 580,
+      "reasoning": 9752,
+      "cache_read": 262400
+    }
+  },
+  "patch_path": "docs/analysis/ab-20261213-stress10/runs/uritime-urtlog-mesh--baseline.patch",
+  "prompt_chars": 1069
+}

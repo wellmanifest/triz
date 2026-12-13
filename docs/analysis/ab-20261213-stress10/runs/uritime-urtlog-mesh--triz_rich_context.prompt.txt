@@ -1,0 +1,38 @@
+Work only inside the current worktree directory. Do not commit, push, or modify files outside it.
+
+Ticket S10-URTLOG-MESH (uritime/urtlog):
+Reduce cyclomatic complexity of `_adapt_single_evops_entry` in `src/urtlog/mesh_comm.py` from CC=101 to at most 15 by decomposing entry normalization and field mapping into cohesive helpers.
+
+Target file: `src/urtlog/mesh_comm.py`
+Target function: `_adapt_single_evops_entry` (must achieve cyclomatic complexity <= 15, and avoid pushing complexity > 15 into any new/modified helper function).
+Verify before finishing:
+  /home/tom/.pyenv/versions/3.12.0/bin/python3 -c "import pathlib; from radon.complexity import cc_visit; bs=[b for b in cc_visit(pathlib.Path('src/urtlog/mesh_comm.py').read_text()) if b.name=='_adapt_single_evops_entry']; print([(b.name, b.complexity) for b in bs]); assert bs and bs[0].complexity <= 15"
+  PYTHONPATH=src /home/tom/github/uritime/urtlog/.venv/bin/python -m pytest -p no:wellmanifest_governance tests/test_mesh_comm.py -q
+
+Do not modify test files. Reply exactly DONE when verification passes.
+
+## Most TRIZ Guidance (`CODE_COMPLEXITY_OVER_LIMIT` · Authority: `ADVISORY`)
+- **Contradiction (`34:36`):** improve `#34 Ease of repair` without worsening `#36 Device complexity`.
+- **IFR / Direction:** Decompose monolithic dispatch/audit functions into table-driven or cohesive single-purpose helpers without smuggling complexity into bloated sub-functions.
+- **Physical Separation (`between_whole_and_parts` — Separation between Whole and Parts):** Cały system posiada cechę A, podczas gdy pojedyncze części (lub poziom mikro) posiadają cechę przeciwną nie-A.
+- **Target:** `src/urtlog/mesh_comm.py::_adapt_single_evops_entry`
+- **Patent-Frequency Top Principles (consider in this exact order before editing):**
+  - `#35 Parameter changes`: Przełączenie parametru porównania kwalifikacji z `git HEAD` na hash powierzchni funkcjonalnej lub parametr `risk_tier`.
+  - `#1 Segmentation`: Podział monolitycznej funkcji o wysokim CC na małe helpery lub wsadowe partie repozytoriów równolegle.
+  - `#13 The other way round`: Zamiast uruchamiać pełną kwalifikację co 15 minut na każdym HEAD, wyzwalaj ją wyłącznie przy zmianie hasha obserwowanego pakietu lub zdarzeniu.
+  - `#11 Beforehand cushioning`: Circuit breaker (`max_failures=2` + eskalacja UriBus) w `tellmesh-resume-approved` oraz fail-closed braki w testach.
+- **Project Reality Hotspots:**
+  - `src/urtlog/mesh_comm.py` (LOC=967, over_limit=2): `_adapt_single_evops_entry` L755-L885: CC=101, `classify_mesh_subject` L187-L246: CC=44, `urt_bus_subject` L155-L184: CC=13, `adapt_evops_records` L889-L925: CC=12, `to_urt_record` L403-L455: CC=11, `evaluate_liveness` L515-L566: CC=11, `_convert_evops_refs` L718-L752: CC=10, `normalize_ni_sha256` L53-L79: CC=9
+- **Structural Invariants:**
+  - Keep `_adapt_single_evops_entry` and EVERY newly added or modified helper at CC <= 15 (no complexity smuggling).
+  - Do NOT refactor untouched pre-existing functions or alter test files.
+  - Verify exact suite preservation with: `PYTHONPATH=src /home/tom/github/uritime/urtlog/.venv/bin/python -m pytest -p no:wellmanifest_governance tests/test_mesh_comm.py -q`.
+- **Recommended Autonomy Lane:** `code_repair` (`Extract cohesive single-purpose helpers (#1/#35) and preserve behavior via AST/test probes (#13)`)
+## Ecosystem & Execution Context (`triz_context` · `$0` static/telemetry)
+- **Callees inside `_adapt_single_evops_entry`:** parse, _convert_evops_refs, lower, UrtEventRecord, upper, parse_utc_us, dumps, _normalize_evops_urn, DataRef, UrtTime, Custody, normalize_ni_sha256, hexdigest, _tok, sha256
+- **External Callers in repo:** (none in src — local entrypoint or CLI)
+- **Covering Tests:** direct=(none); module=(none)
+- **Evidence Gaps:** cc_over_limit:_adapt_single_evops_entry=101>15, no_direct_symbol_test_mention, uribus_repo_failures_24h:1
+- **Recent File History (`git log -n 5`):** 8882398 feat(uribus): extend UriBus and URTLog taxonomy with TEMPLATE, TRIGGER, and SENSOR proactive records (ticket-169) | 41c0dc0 fix(evops): preserve envelope semantics when importing EventOps SQLite events (ticket-064) | 70ec89c feat(mesh, evops): add 9-lane priority queue, command-reply, telemetry liveness, blob guard, and EventOps adapter (ticket-062)
+- **UriBus Telemetry:** cb_tripped=False, streak=0, repo_failures_24h=1, fleet_failures_24h=400
+- **Ecosystem Contracts:** wellmanifest/new-project (.governance/manifest.json), python/pyproject.toml

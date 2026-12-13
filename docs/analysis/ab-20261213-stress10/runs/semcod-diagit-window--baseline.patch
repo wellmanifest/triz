@@ -1,0 +1,475 @@
+diff --git a/src/diagit/infrastructure/projection.py b/src/diagit/infrastructure/projection.py
+index d506e27..8d58139 100644
+--- a/src/diagit/infrastructure/projection.py
++++ b/src/diagit/infrastructure/projection.py
+@@ -726,117 +726,20 @@ class Projection:
+                ORDER BY started_at ASC, rowid ASC"""
+         ).fetchall()
+ 
+-        receipt_by_run: dict[str, dict[str, Any]] = {}
+-        for item in partial_receipts:
+-            run_id_val = str(item.get("run_id") or "")
+-            if run_id_val:
+-                receipt_by_run[run_id_val] = item
+-
+-        runs_by_id: dict[str, dict[str, Any]] = {}
+-        total_matching_root_runs = 0
+-        for row in run_rows:
+-            run_root = str(row["root"])
+-            if raw_root_filter is not None and run_root not in {raw_root_filter, root_filter}:
+-                continue
+-            total_matching_root_runs += 1
+-            run_id_val = str(row["run_id"])
+-            started_dt = _parse_utc_timestamp(str(row["started_at"]), field_name="started_at")
+-            completed_raw = row["completed_at"]
+-            completed_dt = (
+-                _parse_utc_timestamp(str(completed_raw), field_name="completed_at")
+-                if completed_raw
+-                else None
+-            )
+-            receipt_meta = receipt_by_run.get(run_id_val)
+-            incomplete = completed_dt is None or bool(
+-                receipt_meta
+-                and receipt_meta.get("incomplete", receipt_meta.get("status") != "complete")
+-            )
+-            updated_dt: datetime | None = None
+-            if receipt_meta and isinstance(receipt_meta.get("updated_at_unix"), int | float):
+-                updated_dt = datetime.fromtimestamp(
+-                    float(receipt_meta["updated_at_unix"]), tz=UTC
+-                )
+-            runs_by_id[run_id_val] = {
+-                "rowid": int(row["rowid"]),
+-                "run_id": run_id_val,
+-                "root": run_root,
+-                "started_dt": started_dt,
+-                "started_at": _format_utc_timestamp(started_dt),
+-                "completed_dt": completed_dt,
+-                "completed_at": _format_utc_timestamp(completed_dt) if completed_dt else None,
+-                "updated_dt": updated_dt,
+-                "incomplete": incomplete,
+-                "repository_count": row["repository_count"],
+-                "finding_count": row["finding_count"],
+-                "duration_ms": row["duration_ms"],
+-                "receipt": receipt_meta,
+-                "source": "projection+receipt" if receipt_meta else "projection",
+-            }
+-
+-        for run_id_val, receipt_meta in receipt_by_run.items():
+-            if run_id_val in runs_by_id:
+-                continue
+-            receipt_root = str((receipt_meta.get("request") or {}).get("root") or "")
+-            if raw_root_filter is not None and receipt_root not in {raw_root_filter, root_filter}:
+-                continue
+-            total_matching_root_runs += 1
+-            created_unix = receipt_meta.get("created_at_unix")
+-            updated_unix = receipt_meta.get("updated_at_unix", created_unix)
+-            if not isinstance(created_unix, int | float):
+-                continue
+-            started_dt = datetime.fromtimestamp(float(created_unix), tz=UTC)
+-            updated_dt = (
+-                datetime.fromtimestamp(float(updated_unix), tz=UTC)
+-                if isinstance(updated_unix, int | float)
+-                else started_dt
+-            )
+-            runs_by_id[run_id_val] = {
+-                "rowid": 0,
+-                "run_id": run_id_val,
+-                "root": receipt_root,
+-                "started_dt": started_dt,
+-                "started_at": _format_utc_timestamp(started_dt),
+-                "completed_dt": None,
+-                "completed_at": None,
+-                "updated_dt": updated_dt,
+-                "incomplete": True,
+-                "repository_count": len(receipt_meta.get("completed_observations") or {}),
+-                "finding_count": None,
+-                "duration_ms": (receipt_meta.get("timings") or {}).get("total_ms"),
+-                "receipt": receipt_meta,
+-                "source": "receipt",
+-            }
+-
+-        baselines: list[dict[str, Any]] = []
+-        in_window_complete: list[dict[str, Any]] = []
+-        in_window_incomplete: list[dict[str, Any]] = []
+-
+-        for entry in runs_by_id.values():
+-            completed_dt = entry["completed_dt"]
+-            if not entry["incomplete"] and completed_dt is not None:
+-                if completed_dt < since_dt:
+-                    baselines.append(entry)
+-                elif since_dt <= completed_dt <= until_dt:
+-                    in_window_complete.append(entry)
+-            else:
+-                eff_dt = entry["updated_dt"] or entry["started_dt"]
+-                if (since_dt <= entry["started_dt"] <= until_dt) or (
+-                    since_dt <= eff_dt <= until_dt
+-                ):
+-                    in_window_incomplete.append(entry)
+-
+-        baselines.sort(key=lambda item: (item["completed_dt"], item["started_dt"], item["rowid"], item["run_id"]))
++        receipt_by_run = _index_partial_receipts(partial_receipts)
++        runs_by_id, total_matching_root_runs = _collect_window_runs(
++            run_rows=run_rows,
++            receipt_by_run=receipt_by_run,
++            raw_root_filter=raw_root_filter,
++            root_filter=root_filter,
++        )
+ 
+-        in_window_all = in_window_complete + in_window_incomplete
+-        in_window_all.sort(
+-            key=lambda item: (
+-                item["completed_dt"] or item["updated_dt"] or item["started_dt"],
+-                item["started_dt"],
+-                item["rowid"],
+-                item["run_id"],
+-            )
++        baselines, in_window_complete, in_window_incomplete = _partition_window_runs(
++            runs_by_id, since_dt=since_dt, until_dt=until_dt
+         )
++        baselines.sort(key=_baseline_sort_key)
++        in_window_all = in_window_complete + in_window_incomplete
++        in_window_all.sort(key=_in_window_sort_key)
+         observation = in_window_all[-1] if in_window_all else None
+ 
+         obs_repos, obs_findings = (
+@@ -864,21 +767,31 @@ class Projection:
+             baseline_findings=baseline_findings,
+             obs_findings=obs_findings,
+         )
+-
+-        baseline_completed_dt = baseline["completed_dt"] if baseline is not None else None
+-        obs_completed_dt = observation["completed_dt"] if observation is not None else None
+-        ref_dt = obs_completed_dt or (
+-            (observation["updated_dt"] or observation["started_dt"])
+-            if observation is not None
+-            else until_dt
++        shared_repos, missing_in_obs, added_in_obs = _compare_window_repositories(
++            baseline=baseline,
++            observation=observation,
++            baseline_repos=baseline_repos,
++            obs_repos=obs_repos,
+         )
+-
+-        shared_repos = sorted(set(baseline_repos) & set(obs_repos)) if (baseline and observation) else []
+-        missing_in_obs = (
+-            sorted(set(baseline_repos) - set(obs_repos)) if (baseline and observation) else []
++        freshness = _build_window_freshness(
++            since_dt=since_dt,
++            until_dt=until_dt,
++            baseline=baseline,
++            observation=observation,
++            baselines=baselines,
++            in_window_complete=in_window_complete,
++            in_window_incomplete=in_window_incomplete,
+         )
+-        added_in_obs = (
+-            sorted(set(obs_repos) - set(baseline_repos)) if (baseline and observation) else []
++        coverage = _build_window_coverage(
++            comparable=comparable,
++            reason=reason,
++            baseline=baseline,
++            observation=observation,
++            baseline_repos=baseline_repos,
++            obs_repos=obs_repos,
++            shared_repos=shared_repos,
++            missing_in_obs=missing_in_obs,
++            added_in_obs=added_in_obs,
+         )
+ 
+         return {
+@@ -893,42 +806,8 @@ class Projection:
+                 "repositories": list(selectors),
+             },
+             "status": status,
+-            "freshness": {
+-                "has_baseline_before_window": baseline is not None,
+-                "has_observation_in_window": observation is not None,
+-                "baseline_before_window_count": len(baselines),
+-                "in_window_complete_count": len(in_window_complete),
+-                "in_window_incomplete_count": len(in_window_incomplete),
+-                "baseline_completed_at": baseline["completed_at"] if baseline else None,
+-                "observation_started_at": observation["started_at"] if observation else None,
+-                "observation_completed_at": observation["completed_at"] if observation else None,
+-                "observation_is_stale": observation is None and baseline is not None,
+-                "baseline_to_since_seconds": (
+-                    int((since_dt - baseline_completed_dt).total_seconds())
+-                    if baseline_completed_dt is not None
+-                    else None
+-                ),
+-                "baseline_to_reference_seconds": (
+-                    int((ref_dt - baseline_completed_dt).total_seconds())
+-                    if baseline_completed_dt is not None
+-                    else None
+-                ),
+-            },
+-            "coverage": {
+-                "comparable": comparable,
+-                "reason": reason,
+-                "baseline_complete": bool(baseline is not None and not baseline["incomplete"]),
+-                "observation_complete": bool(
+-                    observation is not None and not observation["incomplete"]
+-                ),
+-                "baseline_repository_count": len(baseline_repos),
+-                "observation_repository_count": len(obs_repos),
+-                "baseline_repositories": baseline_repos,
+-                "observation_repositories": obs_repos,
+-                "shared_repositories": shared_repos,
+-                "missing_in_observation": missing_in_obs,
+-                "added_in_observation": added_in_obs,
+-            },
++            "freshness": freshness,
++            "coverage": coverage,
+             "baseline": _summarize_window_run(baseline, baseline_repos, baseline_findings)
+             if baseline is not None
+             else None,
+@@ -1109,6 +988,250 @@ def _match_repository_id(repository_id: str, pattern: str) -> bool:
+     return fnmatch.fnmatchcase(identifier, pattern)
+ 
+ 
++def _index_partial_receipts(
++    partial_receipts: Sequence[dict[str, Any]],
++) -> dict[str, dict[str, Any]]:
++    receipt_by_run: dict[str, dict[str, Any]] = {}
++    for item in partial_receipts:
++        run_id_val = str(item.get("run_id") or "")
++        if run_id_val:
++            receipt_by_run[run_id_val] = item
++    return receipt_by_run
++
++
++def _receipt_updated_dt(receipt_meta: dict[str, Any] | None) -> datetime | None:
++    if receipt_meta and isinstance(receipt_meta.get("updated_at_unix"), int | float):
++        return datetime.fromtimestamp(float(receipt_meta["updated_at_unix"]), tz=UTC)
++    return None
++
++
++def _projection_run_entry(
++    row: sqlite3.Row, receipt_by_run: dict[str, dict[str, Any]]
++) -> dict[str, Any]:
++    run_root = str(row["root"])
++    run_id_val = str(row["run_id"])
++    started_dt = _parse_utc_timestamp(str(row["started_at"]), field_name="started_at")
++    completed_raw = row["completed_at"]
++    completed_dt = (
++        _parse_utc_timestamp(str(completed_raw), field_name="completed_at")
++        if completed_raw
++        else None
++    )
++    receipt_meta = receipt_by_run.get(run_id_val)
++    incomplete = completed_dt is None or bool(
++        receipt_meta
++        and receipt_meta.get("incomplete", receipt_meta.get("status") != "complete")
++    )
++    return {
++        "rowid": int(row["rowid"]),
++        "run_id": run_id_val,
++        "root": run_root,
++        "started_dt": started_dt,
++        "started_at": _format_utc_timestamp(started_dt),
++        "completed_dt": completed_dt,
++        "completed_at": _format_utc_timestamp(completed_dt) if completed_dt else None,
++        "updated_dt": _receipt_updated_dt(receipt_meta),
++        "incomplete": incomplete,
++        "repository_count": row["repository_count"],
++        "finding_count": row["finding_count"],
++        "duration_ms": row["duration_ms"],
++        "receipt": receipt_meta,
++        "source": "projection+receipt" if receipt_meta else "projection",
++    }
++
++
++def _receipt_run_entry(
++    run_id_val: str, receipt_meta: dict[str, Any], receipt_root: str
++) -> dict[str, Any] | None:
++    created_unix = receipt_meta.get("created_at_unix")
++    if not isinstance(created_unix, int | float):
++        return None
++    started_dt = datetime.fromtimestamp(float(created_unix), tz=UTC)
++    updated_unix = receipt_meta.get("updated_at_unix", created_unix)
++    updated_dt = (
++        datetime.fromtimestamp(float(updated_unix), tz=UTC)
++        if isinstance(updated_unix, int | float)
++        else started_dt
++    )
++    return {
++        "rowid": 0,
++        "run_id": run_id_val,
++        "root": receipt_root,
++        "started_dt": started_dt,
++        "started_at": _format_utc_timestamp(started_dt),
++        "completed_dt": None,
++        "completed_at": None,
++        "updated_dt": updated_dt,
++        "incomplete": True,
++        "repository_count": len(receipt_meta.get("completed_observations") or {}),
++        "finding_count": None,
++        "duration_ms": (receipt_meta.get("timings") or {}).get("total_ms"),
++        "receipt": receipt_meta,
++        "source": "receipt",
++    }
++
++
++def _collect_window_runs(
++    *,
++    run_rows: Sequence[sqlite3.Row],
++    receipt_by_run: dict[str, dict[str, Any]],
++    raw_root_filter: str | None,
++    root_filter: str | None,
++) -> tuple[dict[str, dict[str, Any]], int]:
++    runs_by_id: dict[str, dict[str, Any]] = {}
++    total_matching_root_runs = 0
++    for row in run_rows:
++        run_root = str(row["root"])
++        if raw_root_filter is not None and run_root not in {raw_root_filter, root_filter}:
++            continue
++        total_matching_root_runs += 1
++        entry = _projection_run_entry(row, receipt_by_run)
++        runs_by_id[entry["run_id"]] = entry
++
++    for run_id_val, receipt_meta in receipt_by_run.items():
++        if run_id_val in runs_by_id:
++            continue
++        receipt_root = str((receipt_meta.get("request") or {}).get("root") or "")
++        if raw_root_filter is not None and receipt_root not in {raw_root_filter, root_filter}:
++            continue
++        total_matching_root_runs += 1
++        entry = _receipt_run_entry(run_id_val, receipt_meta, receipt_root)
++        if entry is None:
++            continue
++        runs_by_id[run_id_val] = entry
++    return runs_by_id, total_matching_root_runs
++
++
++def _partition_window_runs(
++    runs_by_id: dict[str, dict[str, Any]],
++    *,
++    since_dt: datetime,
++    until_dt: datetime,
++) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
++    baselines: list[dict[str, Any]] = []
++    in_window_complete: list[dict[str, Any]] = []
++    in_window_incomplete: list[dict[str, Any]] = []
++    for entry in runs_by_id.values():
++        completed_dt = entry["completed_dt"]
++        if not entry["incomplete"] and completed_dt is not None:
++            if completed_dt < since_dt:
++                baselines.append(entry)
++            elif since_dt <= completed_dt <= until_dt:
++                in_window_complete.append(entry)
++        else:
++            eff_dt = entry["updated_dt"] or entry["started_dt"]
++            if (since_dt <= entry["started_dt"] <= until_dt) or (
++                since_dt <= eff_dt <= until_dt
++            ):
++                in_window_incomplete.append(entry)
++    return baselines, in_window_complete, in_window_incomplete
++
++
++def _baseline_sort_key(item: dict[str, Any]) -> tuple[Any, ...]:
++    return (
++        item["completed_dt"],
++        item["started_dt"],
++        item["rowid"],
++        item["run_id"],
++    )
++
++
++def _in_window_sort_key(item: dict[str, Any]) -> tuple[Any, ...]:
++    return (
++        item["completed_dt"] or item["updated_dt"] or item["started_dt"],
++        item["started_dt"],
++        item["rowid"],
++        item["run_id"],
++    )
++
++
++def _compare_window_repositories(
++    *,
++    baseline: dict[str, Any] | None,
++    observation: dict[str, Any] | None,
++    baseline_repos: list[str],
++    obs_repos: list[str],
++) -> tuple[list[str], list[str], list[str]]:
++    if not (baseline and observation):
++        return [], [], []
++    baseline_set = set(baseline_repos)
++    obs_set = set(obs_repos)
++    return (
++        sorted(baseline_set & obs_set),
++        sorted(baseline_set - obs_set),
++        sorted(obs_set - baseline_set),
++    )
++
++
++def _build_window_freshness(
++    *,
++    since_dt: datetime,
++    until_dt: datetime,
++    baseline: dict[str, Any] | None,
++    observation: dict[str, Any] | None,
++    baselines: list[dict[str, Any]],
++    in_window_complete: list[dict[str, Any]],
++    in_window_incomplete: list[dict[str, Any]],
++) -> dict[str, Any]:
++    baseline_completed_dt = baseline["completed_dt"] if baseline is not None else None
++    obs_completed_dt = observation["completed_dt"] if observation is not None else None
++    ref_dt = obs_completed_dt or (
++        (observation["updated_dt"] or observation["started_dt"])
++        if observation is not None
++        else until_dt
++    )
++    return {
++        "has_baseline_before_window": baseline is not None,
++        "has_observation_in_window": observation is not None,
++        "baseline_before_window_count": len(baselines),
++        "in_window_complete_count": len(in_window_complete),
++        "in_window_incomplete_count": len(in_window_incomplete),
++        "baseline_completed_at": baseline["completed_at"] if baseline else None,
++        "observation_started_at": observation["started_at"] if observation else None,
++        "observation_completed_at": observation["completed_at"] if observation else None,
++        "observation_is_stale": observation is None and baseline is not None,
++        "baseline_to_since_seconds": (
++            int((since_dt - baseline_completed_dt).total_seconds())
++            if baseline_completed_dt is not None
++            else None
++        ),
++        "baseline_to_reference_seconds": (
++            int((ref_dt - baseline_completed_dt).total_seconds())
++            if baseline_completed_dt is not None
++            else None
++        ),
++    }
++
++
++def _build_window_coverage(
++    *,
++    comparable: bool,
++    reason: str,
++    baseline: dict[str, Any] | None,
++    observation: dict[str, Any] | None,
++    baseline_repos: list[str],
++    obs_repos: list[str],
++    shared_repos: list[str],
++    missing_in_obs: list[str],
++    added_in_obs: list[str],
++) -> dict[str, Any]:
++    return {
++        "comparable": comparable,
++        "reason": reason,
++        "baseline_complete": bool(baseline is not None and not baseline["incomplete"]),
++        "observation_complete": bool(
++            observation is not None and not observation["incomplete"]
++        ),
++        "baseline_repository_count": len(baseline_repos),
++        "observation_repository_count": len(obs_repos),
++        "baseline_repositories": baseline_repos,
++        "observation_repositories": obs_repos,
++        "shared_repositories": shared_repos,
++        "missing_in_observation": missing_in_obs,
++        "added_in_observation": added_in_obs,
++    }
++
++
+ def _classify_comparability(
+     *,
+     total_matching_root_runs: int,

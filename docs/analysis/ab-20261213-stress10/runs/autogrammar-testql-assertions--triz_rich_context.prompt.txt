@@ -1,0 +1,38 @@
+Work only inside the current worktree directory. Do not commit, push, or modify files outside it.
+
+Ticket S10-TESTQL-ASRT (autogrammar/testql):
+Reduce cyclomatic complexity of `parse_assertion_suite` in `testql/assertion_suite.py` from CC=22 to at most 15 by extracting cohesive parser helpers while preserving exact parsed assertion suites.
+
+Target file: `testql/assertion_suite.py`
+Target function: `parse_assertion_suite` (must achieve cyclomatic complexity <= 15, and avoid pushing complexity > 15 into any new/modified helper function).
+Verify before finishing:
+  /home/tom/.pyenv/versions/3.12.0/bin/python3 -c "import pathlib; from radon.complexity import cc_visit; bs=[b for b in cc_visit(pathlib.Path('testql/assertion_suite.py').read_text()) if b.name=='parse_assertion_suite']; print([(b.name, b.complexity) for b in bs]); assert bs and bs[0].complexity <= 15"
+  PYTHONPATH=. /home/tom/.pyenv/versions/3.12.0/bin/python3 -m pytest --no-cov -p no:wellmanifest_governance tests/test_assertion_suite.py -q
+
+Do not modify test files. Reply exactly DONE when verification passes.
+
+## Most TRIZ Guidance (`CODE_COMPLEXITY_OVER_LIMIT` · Authority: `ADVISORY`)
+- **Contradiction (`34:36`):** improve `#34 Ease of repair` without worsening `#36 Device complexity`.
+- **IFR / Direction:** Decompose monolithic dispatch/audit functions into table-driven or cohesive single-purpose helpers without smuggling complexity into bloated sub-functions.
+- **Physical Separation (`between_whole_and_parts` — Separation between Whole and Parts):** Cały system posiada cechę A, podczas gdy pojedyncze części (lub poziom mikro) posiadają cechę przeciwną nie-A.
+- **Target:** `testql/assertion_suite.py::parse_assertion_suite`
+- **Patent-Frequency Top Principles (consider in this exact order before editing):**
+  - `#35 Parameter changes`: Przełączenie parametru porównania kwalifikacji z `git HEAD` na hash powierzchni funkcjonalnej lub parametr `risk_tier`.
+  - `#1 Segmentation`: Podział monolitycznej funkcji o wysokim CC na małe helpery lub wsadowe partie repozytoriów równolegle.
+  - `#13 The other way round`: Zamiast uruchamiać pełną kwalifikację co 15 minut na każdym HEAD, wyzwalaj ją wyłącznie przy zmianie hasha obserwowanego pakietu lub zdarzeniu.
+  - `#11 Beforehand cushioning`: Circuit breaker (`max_failures=2` + eskalacja UriBus) w `tellmesh-resume-approved` oraz fail-closed braki w testach.
+- **Project Reality Hotspots:**
+  - `testql/assertion_suite.py` (LOC=350, over_limit=1): `parse_assertion_suite` L80-L158: CC=22, `evaluate_expression` L271-L305: CC=15, `run_assertion_suite` L308-L349: CC=14, `_tokens` L161-L186: CC=10, `is_assertion_suite` L69-L76: CC=4, `_path` L258-L264: CC=4, `AssertionSuite` L38-L47: CC=3, `AssertionSuiteSyntaxError` L59-L66: CC=3
+- **Structural Invariants:**
+  - Keep `parse_assertion_suite` and EVERY newly added or modified helper at CC <= 15 (no complexity smuggling).
+  - Do NOT refactor untouched pre-existing functions or alter test files.
+  - Verify exact suite preservation with: `PYTHONPATH=. /home/tom/.pyenv/versions/3.12.0/bin/python3 -m pytest --no-cov -p no:wellmanifest_governance tests/test_assertion_suite.py -q`.
+- **Recommended Autonomy Lane:** `code_repair` (`Extract cohesive single-purpose helpers (#1/#35) and preserve behavior via AST/test probes (#13)`)
+## Ecosystem & Execution Context (`triz_context` · `$0` static/telemetry)
+- **Callees inside `parse_assertion_suite`:** fullmatch, AssertionSuiteSyntaxError, AssertionSuite, AssertionTest, parse_expression, Assertion, loads, replace, group
+- **External Callers in repo:** (none in src — local entrypoint or CLI)
+- **Covering Tests:** direct=(none); module=(none)
+- **Evidence Gaps:** cc_over_limit:parse_assertion_suite=22>15, no_direct_symbol_test_mention
+- **Recent File History (`git log -n 5`):** 848f56f feat(testql): execute strict assertion-suite profile
+- **UriBus Telemetry:** cb_tripped=False, streak=0, repo_failures_24h=0, fleet_failures_24h=400
+- **Ecosystem Contracts:** wellmanifest/new-project (.governance/manifest.json), semcod/code2llm (project/analysis.toon.yaml), python/pyproject.toml

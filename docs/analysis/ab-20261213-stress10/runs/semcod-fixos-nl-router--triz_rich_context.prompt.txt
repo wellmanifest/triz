@@ -1,0 +1,38 @@
+Work only inside the current worktree directory. Do not commit, push, or modify files outside it.
+
+Ticket S10-FIXOS-NL (semcod/fixos):
+Reduce cyclomatic complexity of `route_nl_to_uri` in `fixos/nl_router.py` from CC=55 to at most 15 using cohesive helper functions/tables without changing routing decisions or CLI tests.
+
+Target file: `fixos/nl_router.py`
+Target function: `route_nl_to_uri` (must achieve cyclomatic complexity <= 15, and avoid pushing complexity > 15 into any new/modified helper function).
+Verify before finishing:
+  /home/tom/.pyenv/versions/3.12.0/bin/python3 -c "import pathlib; from radon.complexity import cc_visit; bs=[b for b in cc_visit(pathlib.Path('fixos/nl_router.py').read_text()) if b.name=='route_nl_to_uri']; print([(b.name, b.complexity) for b in bs]); assert bs and bs[0].complexity <= 15"
+  PYTHONPATH=. /home/tom/github/semcod/fixos/.venv/bin/python -m pytest -p no:wellmanifest_governance tests/unit/test_nl_router.py -q
+
+Do not modify test files. Reply exactly DONE when verification passes.
+
+## Most TRIZ Guidance (`CODE_COMPLEXITY_OVER_LIMIT` · Authority: `ADVISORY`)
+- **Contradiction (`34:36`):** improve `#34 Ease of repair` without worsening `#36 Device complexity`.
+- **IFR / Direction:** Decompose monolithic dispatch/audit functions into table-driven or cohesive single-purpose helpers without smuggling complexity into bloated sub-functions.
+- **Physical Separation (`between_whole_and_parts` — Separation between Whole and Parts):** Cały system posiada cechę A, podczas gdy pojedyncze części (lub poziom mikro) posiadają cechę przeciwną nie-A.
+- **Target:** `fixos/nl_router.py::route_nl_to_uri`
+- **Patent-Frequency Top Principles (consider in this exact order before editing):**
+  - `#35 Parameter changes`: Przełączenie parametru porównania kwalifikacji z `git HEAD` na hash powierzchni funkcjonalnej lub parametr `risk_tier`.
+  - `#1 Segmentation`: Podział monolitycznej funkcji o wysokim CC na małe helpery lub wsadowe partie repozytoriów równolegle.
+  - `#13 The other way round`: Zamiast uruchamiać pełną kwalifikację co 15 minut na każdym HEAD, wyzwalaj ją wyłącznie przy zmianie hasha obserwowanego pakietu lub zdarzeniu.
+  - `#11 Beforehand cushioning`: Circuit breaker (`max_failures=2` + eskalacja UriBus) w `tellmesh-resume-approved` oraz fail-closed braki w testach.
+- **Project Reality Hotspots:**
+  - `fixos/nl_router.py` (LOC=545, over_limit=2): `route_nl_to_uri` L281-L544: CC=55, `validate_nl_plan_envelope` L150-L240: CC=36, `_build_envelope` L244-L278: CC=9, `normalize_nl_text` L109-L114: CC=4, `_spec_by_uri` L122-L123: CC=3, `has_mutation_negation` L117-L119: CC=2
+- **Structural Invariants:**
+  - Keep `route_nl_to_uri` and EVERY newly added or modified helper at CC <= 15 (no complexity smuggling).
+  - Do NOT refactor untouched pre-existing functions or alter test files.
+  - Verify exact suite preservation with: `PYTHONPATH=. /home/tom/github/semcod/fixos/.venv/bin/python -m pytest -p no:wellmanifest_governance tests/unit/test_nl_router.py -q`.
+- **Recommended Autonomy Lane:** `code_repair` (`Extract cohesive single-purpose helpers (#1/#35) and preserve behavior via AST/test probes (#13)`)
+## Ecosystem & Execution Context (`triz_context` · `$0` static/telemetry)
+- **Callees inside `route_nl_to_uri`:** normalize_nl_text, has_mutation_negation, fullmatch, search, findall, has_any, validate_nl_plan_envelope, catalog_static_digest, _spec_by_uri, llm_dsl_resolver, _build_envelope, operations_catalog_projection, add
+- **External Callers in repo:** (none in src — local entrypoint or CLI)
+- **Covering Tests:** direct=(none); module=(none)
+- **Evidence Gaps:** cc_over_limit:route_nl_to_uri=57>15, no_direct_symbol_test_mention
+- **Recent File History (`git log -n 5`):** c88a5ff feat(cleanup, ticket-154): extract cleanup_services use cases and add POA/MCP/NL runtime canary | e3233c7 feat(mcp, ticket-153): add URN resources endpoints and shared NL-to-URI router
+- **UriBus Telemetry:** cb_tripped=False, streak=0, repo_failures_24h=0, fleet_failures_24h=400
+- **Ecosystem Contracts:** wellmanifest/new-project (.governance/manifest.json), semcod/code2llm (project/analysis.toon.yaml), python/pyproject.toml
