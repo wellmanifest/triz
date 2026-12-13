@@ -580,19 +580,73 @@ def bridge_signal(code: str) -> dict[str, Any]:
     }
 
 
+_CODE_PRINCIPLE_DIRECTIVES: dict[int, str] = {
+    1: "Partition monolithic dispatch/stages into cohesive single-responsibility helpers or submodules.",
+    2: "Extract cohesive helper modules so unrelated parsing/IO/formatting concerns live outside the facade.",
+    3: "Give each helper/module one narrow responsibility and shallow early returns.",
+    10: "Precompute lookup tables/dispatch maps rather than branching inline repeatedly.",
+    11: "Guard invalid inputs, missing keys, and edge cases fail-closed before core mutation.",
+    13: "Invert imperative if/elif chains into declarative lookup tables or data-driven handlers.",
+    15: "Adjust module/function decomposition boundaries around natural data-flow seams.",
+    17: "Separate facade/API signatures cleanly from internal execution implementations.",
+    24: "Keep original module as a backward-compatible re-export facade for callers and monkeypatched tests.",
+    26: "Keep pure transforms side-effect free so tests exercise them cleanly.",
+    27: "Prefer pure value objects over mutable shared state between extracted helpers.",
+    28: "Replace manual flag/state plumbing with structured dataclasses or typed dictionaries.",
+    34: "Drop redundant legacy glue after safely migrating callers inside the facade.",
+    35: "Parameterize differences (tables/configs/predicates) instead of duplicating conditional blocks.",
+    38: "Batch independent pure checks uniformly without mixing concerns.",
+    40: "Compose thin cohesive submodules under one stable package entrypoint.",
+}
+
+_SEPARATION_LEAN_EN: dict[str, str] = {
+    "in_time": "Run expensive checks or slow I/O on demand rather than on every fast-path step.",
+    "in_space": "Isolate responsibilities across dedicated modules, worktrees, or layers.",
+    "upon_condition": "Switch behavior cleanly via explicit mode/dispatch conditions instead of overloaded branches.",
+    "between_whole_and_parts": "Keep the original module as a thin stable facade while moving heavy logic into small parts (submodules/helpers).",
+}
+
+
 def render_agent_brief(
     code: str,
     *,
     target: str | None = None,
     hotspots: list[str] | None = None,
     invariants: list[str] | None = None,
+    style: str = "verbose",
 ) -> str:
-    """Render a compact zero-LLM Most TRIZ advisory brief for autonomous coding/repair agents."""
+    """Render a zero-LLM Most TRIZ advisory brief ('verbose' or compact English 'lean')."""
+    if style not in ("verbose", "lean"):
+        raise ValueError(f"style must be 'verbose' or 'lean', got {style!r}")
     mapped = bridge_signal(code)
     lookup = mapped["matrix_lookup"]
     sep = mapped["physical_separation"]
     imp = lookup["improving"]
     wrs = lookup["worsening"]
+
+    if style == "lean":
+        sep_en = _SEPARATION_LEAN_EN.get(sep["dimension"], sep["name_en"])
+        lines = [
+            f"## TRIZ Guidance (`{mapped['code']}` · Authority: `ADVISORY`)",
+            f"- **Contradiction (`{lookup['key']}`):** improve `#{imp['id']} {imp['name_en']}` without worsening `#{wrs['id']} {wrs['name_en']}`.",
+            f"- **Separation (`{sep['dimension']}`):** {sep_en}",
+        ]
+        if target:
+            lines.append(f"- **Target:** `{target}`")
+        top_principles = lookup.get("principles", [])[:3]
+        if top_principles:
+            lines.append("- **Directives (patent-ranked):**")
+            for p in top_principles:
+                directive = _CODE_PRINCIPLE_DIRECTIVES.get(p["id"], p["name_en"])
+                lines.append(f"  - `#{p['id']} {p['name_en']}`: {directive}")
+        if hotspots:
+            for hs in hotspots:
+                lines.append(f"- **Hotspot:** {hs}")
+        if invariants:
+            for inv in invariants:
+                lines.append(f"- **Invariant:** {inv}")
+        return "\n".join(lines)
+
     lines = [
         f"## Most TRIZ Guidance (`{mapped['code']}` · Authority: `ADVISORY`)",
         f"- **Contradiction (`{lookup['key']}`):** improve `#{imp['id']} {imp['name_en']}` without worsening `#{wrs['id']} {wrs['name_en']}`.",
@@ -939,6 +993,7 @@ def _cli(argv: list[str] | None = None) -> int:
     p_brief.add_argument("--target", default=None, help="Optional file/function target label")
     p_brief.add_argument("--hotspot", action="append", default=[], help="Optional AST/telemetry hotspot line")
     p_brief.add_argument("--invariant", action="append", default=[], help="Optional structural invariant line")
+    p_brief.add_argument("--style", choices=("verbose", "lean"), default="verbose", help="Prompt brief style")
 
     p_audit = sub.add_parser("audit-sqlite", help="Audit autonomy SQLite incidents coverage against failure_bridge.json")
     p_audit.add_argument("path", type=Path, help="Path to autonomy.sqlite")
@@ -963,6 +1018,7 @@ def _cli(argv: list[str] | None = None) -> int:
     p_ctx.add_argument("--code", default="CODE_COMPLEXITY_OVER_LIMIT", help="TRIZ signal code")
     p_ctx.add_argument("--no-uribus", action="store_true", help="Skip live UriBus telemetry lookup")
     p_ctx.add_argument("--force-triz", action="store_true", help="Force full TRIZ brief regardless of CC threshold")
+    p_ctx.add_argument("--style", choices=("verbose", "lean"), default="verbose", help="Prompt brief style")
 
     p_ready = sub.add_parser("audit-autonomy-readiness", help="Measure 6-stage operational readiness for autonomous execution")
     p_ready.add_argument("--uribus-base", default=DEFAULT_URIBUS_BASE, help="Loopback UriBus base URL")
@@ -1043,6 +1099,7 @@ def _cli(argv: list[str] | None = None) -> int:
                     target=args.target,
                     hotspots=args.hotspot or None,
                     invariants=args.invariant or None,
+                    style=args.style,
                 )
             )
         except ValueError as exc:
@@ -1092,7 +1149,7 @@ def _cli(argv: list[str] | None = None) -> int:
                 args.function,
                 include_uribus=not args.no_uribus,
             )
-            print(triz_context.render_rich_agent_brief(args.code, ctx, force_triz=args.force_triz))
+            print(triz_context.render_rich_agent_brief(args.code, ctx, force_triz=args.force_triz, style=args.style))
         except (FileNotFoundError, OSError, SyntaxError, ValueError) as exc:
             print(json.dumps({"ok": False, "error": str(exc)}, indent=2, ensure_ascii=False), file=sys.stderr)
             return 1

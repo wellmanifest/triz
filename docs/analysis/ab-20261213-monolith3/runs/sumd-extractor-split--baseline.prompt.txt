@@ -1,0 +1,12 @@
+Work only inside the current worktree directory. Do not commit, push, or modify files outside it.
+
+Ticket P3-SUMD-SPLIT (autogrammar/sumd):
+Split oversized `sumd/extractor.py` (currently ~1,653 LOC) into cohesive private submodules under `sumd/` so `sumd/extractor.py` AND every newly created `.py` submodule is at most 650 LOC. Also reduce `_path_matches_pattern_cached` and every new/modified function to CC <= 15 while keeping all existing public/private symbols importable from `sumd.extractor` so the full test suite passes.
+
+Hard gates before finishing:
+  1. /home/tom/.pyenv/versions/3.12.0/bin/python3 -c "import pathlib; n=len(pathlib.Path('sumd/extractor.py').read_text().splitlines()); print('LOC=', n); assert n <= 650" (and every new submodule .py file must be <= 650 LOC)
+  2. /home/tom/.pyenv/versions/3.12.0/bin/python3 -c "import pathlib; from radon.complexity import cc_visit; bs=[b for b in cc_visit(pathlib.Path('sumd/extractor.py').read_text()) if b.name=='_path_matches_pattern_cached']; print([(b.name, b.complexity) for b in bs]); assert not bs or bs[0].complexity <= 15" (and NO newly added/modified function > CC 15)
+  3. PYTHONPATH=. /home/tom/.pyenv/versions/3.12.0/bin/python3 -m pytest -p no:wellmanifest_governance tests/ -q
+  4. Keep imports/monkeypatch compatibility intact; do not modify test files; do not add lint errors.
+
+Reply exactly DONE when all gates pass.

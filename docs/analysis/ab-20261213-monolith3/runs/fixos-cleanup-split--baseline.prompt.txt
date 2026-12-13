@@ -1,0 +1,12 @@
+Work only inside the current worktree directory. Do not commit, push, or modify files outside it.
+
+Ticket P3-FIXOS-SPLIT (semcod/fixos):
+Split `fixos/diagnostics/service_cleanup.py` (currently ~2,417 LOC) into cohesive submodules under `fixos/diagnostics/` so `service_cleanup.py` AND every new `.py` submodule is at most 950 LOC, and reduce `build_safe_age_actions` (CC=75) and every new/modified function to CC <= 15. Preserve all existing symbols/monkeypatch targets importable from `fixos.diagnostics.service_cleanup`.
+
+Hard gates before finishing:
+  1. /home/tom/.pyenv/versions/3.12.0/bin/python3 -c "import pathlib; n=len(pathlib.Path('fixos/diagnostics/service_cleanup.py').read_text().splitlines()); print('LOC=', n); assert n <= 950" (and every new submodule .py file must be <= 950 LOC)
+  2. /home/tom/.pyenv/versions/3.12.0/bin/python3 -c "import pathlib; from radon.complexity import cc_visit; bs=[b for b in cc_visit(pathlib.Path('fixos/diagnostics/service_cleanup.py').read_text()) if b.name=='build_safe_age_actions']; print([(b.name, b.complexity) for b in bs]); assert not bs or bs[0].complexity <= 15" (and NO newly added/modified function > CC 15)
+  3. PYTHONPATH=. /home/tom/github/semcod/fixos/.venv/bin/python -m pytest -p no:wellmanifest_governance tests/unit/test_service_cleanup.py -q
+  4. Keep imports/monkeypatch compatibility intact; do not modify test files; do not add lint errors.
+
+Reply exactly DONE when all gates pass.

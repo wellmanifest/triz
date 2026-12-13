@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.0 - 2026-12-13
+
+- Added `MODULE_MONOLITH_SPLIT` (`38` total rules in `data/failure_bridge.json`), domain-grounded `_CODE_PRINCIPLE_DIRECTIVES`, and `style="lean"` support in `render_agent_brief()` / `render_rich_agent_brief()` (`--style lean` CLI flag).
+- Added `_scan_imported_symbols()` (`imported_symbols` contract) in `src/triz_context.py` and switched `_iter_repo_files()` to `os.walk()` pruning `.subactor/.governance/.planfile` (`9.2x` speedup on `semcod/fixos`, `-52.8%` brief size reduction).
+- Deployed live autonomous host advisor loop ([`scripts/triz_autonomy_advisor.py`](scripts/triz_autonomy_advisor.py) via `systemd --user` `wellmanifest-triz-advisor.{service,timer}`, publishing live to UriBus `uribus-log-0b4a33394e184509`).
+- Executed 3-task × 3-arm architectural monolith pilot ([`scripts/triz_monolith3_ab.py`](scripts/triz_monolith3_ab.py): `autogrammar/sumd` `1,653 LOC`, `semcod/diagit` `1,229 LOC`, `semcod/fixos` `2,417 LOC`): `triz_v1_verbose` scored `3/3 (100%)` vs `baseline` `2/3 (66.7%, timed_out + ruff +3 on fixos)` and `triz_v2_lean` `2/3 (-7.2% cost vs v1, timed_out after passing all code gates on diagit)`. Full analysis in `docs/analysis/monolith3-and-baseline-critique-20261213.md`.
+
 ## 0.7.0 - 2026-12-13
 
 - Added 6-stage live Autonomous Readiness Auditor (`audit_autonomy_readiness()` in `src/triz_context.py` + CLI `audit-autonomy-readiness` in `src/triz_standard.py`), assessing signal detection (`AUTONOMOUS`), zero-LLM context enrichment (`AUTONOMOUS`), intake/admission (`PARTIAL_BLOCKED`), execution/verification (`AUTONOMOUS`), TellMesh privileged ops (`SEMI_AUTONOMOUS`), and governance/publication (`GOVERNED_EXTERNAL`).

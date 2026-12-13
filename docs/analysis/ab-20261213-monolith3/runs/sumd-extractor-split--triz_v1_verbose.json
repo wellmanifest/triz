@@ -1,0 +1,61 @@
+{
+  "task_id": "sumd-extractor-split",
+  "repository": "autogrammar/sumd",
+  "ticket": "P3-SUMD-SPLIT",
+  "rel_file": "sumd/extractor.py",
+  "target_function": "_path_matches_pattern_cached",
+  "arm": "triz_v1_verbose",
+  "agent_rc": 0,
+  "timed_out": false,
+  "duration_s": 280.369,
+  "loc_before": 1653,
+  "loc_after": 136,
+  "max_module_loc_after": 494,
+  "new_py_files": [
+    "sumd/_extractor_code.py",
+    "sumd/_extractor_facts.py",
+    "sumd/_extractor_map.py",
+    "sumd/_extractor_metadata.py",
+    "sumd/_extractor_paths.py",
+    "sumd/_extractor_project.py"
+  ],
+  "new_submodules_count": 6,
+  "target_cc_before": 26,
+  "target_cc_after": 6,
+  "smuggled_helpers": [],
+  "smuggled_count": 0,
+  "moved_unchanged_over15": [],
+  "pre_ruff": 33,
+  "post_ruff": 32,
+  "ruff_delta": -1,
+  "pytest": {
+    "returncode": 0,
+    "passed": true,
+    "passed_tests": 293,
+    "duration_s": 11.277,
+    "tail": "ts/test_dogfood.py:62: sumd binary not found in .venv — run: scripts/bootstrap.sh\nSKIPPED [3] tests/test_dogfood.py:80: sumd binary not found in .venv — run: scripts/bootstrap.sh\nSKIPPED [1] tests/test_dogfood.py:95: sumd binary not found in .venv — run: scripts/bootstrap.sh\nSKIPPED [1] tests/test_dogfood.py:115: sumd binary not found in .venv — run: scripts/bootstrap.sh\nSKIPPED [1] tests/test_dogfood.py:128: sumd binary not found in .venv — run: scripts/bootstrap.sh\nSKIPPED [1] tests/test_dogfood.py:138: sumd binary not found in .venv — run: scripts/bootstrap.sh\n293 passed, 8 skipped in 4.02s"
+  },
+  "touched_tests": [],
+  "files_changed_count": 7,
+  "insertions": 1893,
+  "deletions": 1639,
+  "churn": 3532,
+  "fixed": true,
+  "failure_reasons": [],
+  "usage": {
+    "available": true,
+    "sessions": 1,
+    "session_ids": [
+      "ses_d8ed1ccfbffe5aF8EPSYD2kXsd"
+    ],
+    "cost_usd": 0.070309,
+    "tokens": {
+      "input": 259334,
+      "output": 22785,
+      "reasoning": 15853,
+      "cache_read": 2742016
+    }
+  },
+  "patch_path": "docs/analysis/ab-20261213-monolith3/runs/sumd-extractor-split--triz_v1_verbose.patch",
+  "prompt_chars": 4880
+}

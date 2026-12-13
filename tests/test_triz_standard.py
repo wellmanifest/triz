@@ -104,7 +104,7 @@ def test_all_10_pilot_cases_and_catalog_pass() -> None:
 def test_failure_bridge_and_signal_lookup() -> None:
     bridge = load_failure_bridge()
     signals = bridge["signals"]
-    assert len(signals) == 37
+    assert len(signals) == 38
     catalog_ids = {item["id"] for item in _read_json(ROOT / "examples" / "pilot-catalog.json")["cases"]}
 
     nolimits_codes = [c for c in signals if c.startswith("LIM-")]
@@ -134,9 +134,10 @@ def test_failure_bridge_and_signal_lookup() -> None:
     assert bridge_signal("env_drift")["code"] == "LIM-DEPENDENCY-005"
     assert bridge_signal("state_corruption")["code"] == "LEASE_EXPIRED_FLOOD"
     assert bridge_signal("shs_sensor_failed")["code"] == "SHS_SENSOR_FAILED"
+    assert bridge_signal("LARGE_MODULE_SPLIT")["code"] == "MODULE_MONOLITH_SPLIT"
 
     assert len(list_signals("nolimits")) == 10
-    assert len(list_signals("autonomy")) == 23
+    assert len(list_signals("autonomy")) == 24
     assert len(list_signals("maskservice")) == 4
 
     with pytest.raises(ValueError):
@@ -163,10 +164,15 @@ def test_uribus_loopback_validation_and_triz_context(tmp_path: Path) -> None:
     assert ctx["schema"] == "wellmanifest.triz/rich-context/v1"
     assert "triz_context.py" in str(ctx["references"]["external_callers"])
     assert any("test_triz_standard.py" in t for t in ctx["references"]["direct_symbol_tests"])
+    assert "bridge_signal" in ctx["imported_symbols"]
 
-    rich_full = triz_context.render_rich_agent_brief("CODE_COMPLEXITY_OVER_LIMIT", ctx, force_triz=True)
+    rich_full = triz_context.render_rich_agent_brief("MODULE_MONOLITH_SPLIT", ctx, force_triz=True, style="verbose")
+    rich_lean = triz_context.render_rich_agent_brief("MODULE_MONOLITH_SPLIT", ctx, force_triz=True, style="lean")
     assert "Most TRIZ Guidance" in rich_full
     assert "Ecosystem & Execution Context" in rich_full
+    assert "TRIZ Guidance (`MODULE_MONOLITH_SPLIT`" in rich_lean
+    assert "Re-export / Monkeypatch Contract" in rich_lean
+    assert len(rich_lean) < len(rich_full)
 
     ctx_small = copy.deepcopy(ctx)
     ctx_small["ast"]["target"]["complexity_ast"] = 18
@@ -392,13 +398,13 @@ def test_cli_smoke(tmp_path: Path) -> None:
         [
             sys.executable, "-m", "triz_standard", "enrich-context",
             "--repo", str(ROOT), "--file", "src/triz_standard.py",
-            "--function", "bridge_signal", "--no-uribus", "--force-triz",
+            "--function", "bridge_signal", "--no-uribus", "--force-triz", "--style", "lean",
         ],
         cwd=ROOT, env=env, capture_output=True, text=True, check=False,
     )
     assert r_enrich.returncode == 0
-    assert "Ecosystem & Execution Context" in r_enrich.stdout
-    assert "Most TRIZ Guidance" in r_enrich.stdout
+    assert "TRIZ Guidance" in r_enrich.stdout
+    assert "Re-export / Monkeypatch Contract" in r_enrich.stdout
 
     r_ready = subprocess.run(
         [sys.executable, "-m", "triz_standard", "audit-autonomy-readiness", "--no-uribus", "--no-systemd"],

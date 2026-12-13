@@ -1,0 +1,673 @@
+{
+  "schema": "wellmanifest.triz/monolith3-ab/v1",
+  "authority": "ADVISORY",
+  "recorded_at": "2026-12-13T21:05:41.572148+00:00",
+  "model": "openrouter/deepseek/deepseek-v4.1-flash-1017",
+  "tasks": [
+    "sumd-extractor-split",
+    "diagit-projection-split",
+    "fixos-cleanup-split"
+  ],
+  "arms": {
+    "baseline": {
+      "runs": 3,
+      "fixed": 2,
+      "fix_rate_pct": 66.7,
+      "smuggled_total": 0,
+      "ruff_regressions": 1,
+      "avg_loc_after": 69.7,
+      "avg_target_cc_after": 5.0,
+      "avg_duration_s": 264.51,
+      "avg_cost_usd": 0.044908,
+      "total_cost_usd": 0.134725,
+      "total_input_tokens": 283529,
+      "total_reasoning_tokens": 50157,
+      "avg_prompt_chars": 1445.0
+    },
+    "triz_v1_verbose": {
+      "runs": 3,
+      "fixed": 3,
+      "fix_rate_pct": 100.0,
+      "smuggled_total": 0,
+      "ruff_regressions": 0,
+      "avg_loc_after": 103.0,
+      "avg_target_cc_after": 5.67,
+      "avg_duration_s": 252.23,
+      "avg_cost_usd": 0.058732,
+      "total_cost_usd": 0.176196,
+      "total_input_tokens": 493012,
+      "total_reasoning_tokens": 104029,
+      "avg_prompt_chars": 5236.7
+    },
+    "triz_v2_lean": {
+      "runs": 3,
+      "fixed": 2,
+      "fix_rate_pct": 66.7,
+      "smuggled_total": 0,
+      "ruff_regressions": 0,
+      "avg_loc_after": 151.7,
+      "avg_target_cc_after": 7.33,
+      "avg_duration_s": 330.74,
+      "avg_cost_usd": 0.054505,
+      "total_cost_usd": 0.163514,
+      "total_input_tokens": 404490,
+      "total_reasoning_tokens": 67948,
+      "avg_prompt_chars": 3448.3
+    }
+  },
+  "deltas_vs_baseline": {
+    "triz_v1_verbose": {
+      "delta_fixed": 1,
+      "delta_smuggled": 0,
+      "delta_avg_cc": 0.67,
+      "delta_duration_pct": -4.6,
+      "delta_cost_pct": 30.8,
+      "delta_prompt_pct": 262.4
+    },
+    "triz_v2_lean": {
+      "delta_fixed": 0,
+      "delta_smuggled": 0,
+      "delta_avg_cc": 2.33,
+      "delta_duration_pct": 25.0,
+      "delta_cost_pct": 21.4,
+      "delta_prompt_pct": 138.6
+    }
+  },
+  "records": [
+    {
+      "task_id": "sumd-extractor-split",
+      "repository": "autogrammar/sumd",
+      "ticket": "P3-SUMD-SPLIT",
+      "rel_file": "sumd/extractor.py",
+      "target_function": "_path_matches_pattern_cached",
+      "arm": "baseline",
+      "agent_rc": 0,
+      "timed_out": false,
+      "duration_s": 249.442,
+      "loc_before": 1653,
+      "loc_after": 127,
+      "max_module_loc_after": 494,
+      "new_py_files": [
+        "sumd/_extract_analysis.py",
+        "sumd/_extract_ignore.py",
+        "sumd/_extract_map.py",
+        "sumd/_extract_metadata.py",
+        "sumd/_extract_project.py",
+        "sumd/_extract_semantic.py"
+      ],
+      "new_submodules_count": 6,
+      "target_cc_before": 26,
+      "target_cc_after": 7,
+      "smuggled_helpers": [],
+      "smuggled_count": 0,
+      "moved_unchanged_over15": [],
+      "pre_ruff": 33,
+      "post_ruff": 32,
+      "ruff_delta": -1,
+      "pytest": {
+        "returncode": 0,
+        "passed": true,
+        "passed_tests": 293,
+        "duration_s": 3.299,
+        "tail": "ts/test_dogfood.py:62: sumd binary not found in .venv — run: scripts/bootstrap.sh\nSKIPPED [3] tests/test_dogfood.py:80: sumd binary not found in .venv — run: scripts/bootstrap.sh\nSKIPPED [1] tests/test_dogfood.py:95: sumd binary not found in .venv — run: scripts/bootstrap.sh\nSKIPPED [1] tests/test_dogfood.py:115: sumd binary not found in .venv — run: scripts/bootstrap.sh\nSKIPPED [1] tests/test_dogfood.py:128: sumd binary not found in .venv — run: scripts/bootstrap.sh\nSKIPPED [1] tests/test_dogfood.py:138: sumd binary not found in .venv — run: scripts/bootstrap.sh\n293 passed, 8 skipped in 1.62s"
+      },
+      "touched_tests": [],
+      "files_changed_count": 7,
+      "insertions": 1896,
+      "deletions": 1650,
+      "churn": 3546,
+      "fixed": true,
+      "failure_reasons": [],
+      "usage": {
+        "available": true,
+        "sessions": 1,
+        "session_ids": [
+          "ses_d8ed5e15bffet5jza9bqspSq3v"
+        ],
+        "cost_usd": 0.043147,
+        "tokens": {
+          "input": 86707,
+          "output": 23408,
+          "reasoning": 12921,
+          "cache_read": 2781184
+        }
+      },
+      "patch_path": "docs/analysis/ab-20261213-monolith3/runs/sumd-extractor-split--baseline.patch",
+      "prompt_chars": 1398
+    },
+    {
+      "task_id": "sumd-extractor-split",
+      "repository": "autogrammar/sumd",
+      "ticket": "P3-SUMD-SPLIT",
+      "rel_file": "sumd/extractor.py",
+      "target_function": "_path_matches_pattern_cached",
+      "arm": "triz_v1_verbose",
+      "agent_rc": 0,
+      "timed_out": false,
+      "duration_s": 280.369,
+      "loc_before": 1653,
+      "loc_after": 136,
+      "max_module_loc_after": 494,
+      "new_py_files": [
+        "sumd/_extractor_code.py",
+        "sumd/_extractor_facts.py",
+        "sumd/_extractor_map.py",
+        "sumd/_extractor_metadata.py",
+        "sumd/_extractor_paths.py",
+        "sumd/_extractor_project.py"
+      ],
+      "new_submodules_count": 6,
+      "target_cc_before": 26,
+      "target_cc_after": 6,
+      "smuggled_helpers": [],
+      "smuggled_count": 0,
+      "moved_unchanged_over15": [],
+      "pre_ruff": 33,
+      "post_ruff": 32,
+      "ruff_delta": -1,
+      "pytest": {
+        "returncode": 0,
+        "passed": true,
+        "passed_tests": 293,
+        "duration_s": 11.277,
+        "tail": "ts/test_dogfood.py:62: sumd binary not found in .venv — run: scripts/bootstrap.sh\nSKIPPED [3] tests/test_dogfood.py:80: sumd binary not found in .venv — run: scripts/bootstrap.sh\nSKIPPED [1] tests/test_dogfood.py:95: sumd binary not found in .venv — run: scripts/bootstrap.sh\nSKIPPED [1] tests/test_dogfood.py:115: sumd binary not found in .venv — run: scripts/bootstrap.sh\nSKIPPED [1] tests/test_dogfood.py:128: sumd binary not found in .venv — run: scripts/bootstrap.sh\nSKIPPED [1] tests/test_dogfood.py:138: sumd binary not found in .venv — run: scripts/bootstrap.sh\n293 passed, 8 skipped in 4.02s"
+      },
+      "touched_tests": [],
+      "files_changed_count": 7,
+      "insertions": 1893,
+      "deletions": 1639,
+      "churn": 3532,
+      "fixed": true,
+      "failure_reasons": [],
+      "usage": {
+        "available": true,
+        "sessions": 1,
+        "session_ids": [
+          "ses_d8ed1ccfbffe5aF8EPSYD2kXsd"
+        ],
+        "cost_usd": 0.070309,
+        "tokens": {
+          "input": 259334,
+          "output": 22785,
+          "reasoning": 15853,
+          "cache_read": 2742016
+        }
+      },
+      "patch_path": "docs/analysis/ab-20261213-monolith3/runs/sumd-extractor-split--triz_v1_verbose.patch",
+      "prompt_chars": 4880
+    },
+    {
+      "task_id": "sumd-extractor-split",
+      "repository": "autogrammar/sumd",
+      "ticket": "P3-SUMD-SPLIT",
+      "rel_file": "sumd/extractor.py",
+      "target_function": "_path_matches_pattern_cached",
+      "arm": "triz_v2_lean",
+      "agent_rc": 0,
+      "timed_out": false,
+      "duration_s": 313.276,
+      "loc_before": 1653,
+      "loc_after": 110,
+      "max_module_loc_after": 494,
+      "new_py_files": [
+        "sumd/_extractor_analysis.py",
+        "sumd/_extractor_files.py",
+        "sumd/_extractor_ignore.py",
+        "sumd/_extractor_logic.py",
+        "sumd/_extractor_map.py",
+        "sumd/_extractor_python.py"
+      ],
+      "new_submodules_count": 6,
+      "target_cc_before": 26,
+      "target_cc_after": 7,
+      "smuggled_helpers": [],
+      "smuggled_count": 0,
+      "moved_unchanged_over15": [],
+      "pre_ruff": 33,
+      "post_ruff": 32,
+      "ruff_delta": -1,
+      "pytest": {
+        "returncode": 0,
+        "passed": true,
+        "passed_tests": 293,
+        "duration_s": 5.137,
+        "tail": "ts/test_dogfood.py:62: sumd binary not found in .venv — run: scripts/bootstrap.sh\nSKIPPED [3] tests/test_dogfood.py:80: sumd binary not found in .venv — run: scripts/bootstrap.sh\nSKIPPED [1] tests/test_dogfood.py:95: sumd binary not found in .venv — run: scripts/bootstrap.sh\nSKIPPED [1] tests/test_dogfood.py:115: sumd binary not found in .venv — run: scripts/bootstrap.sh\nSKIPPED [1] tests/test_dogfood.py:128: sumd binary not found in .venv — run: scripts/bootstrap.sh\nSKIPPED [1] tests/test_dogfood.py:138: sumd binary not found in .venv — run: scripts/bootstrap.sh\n293 passed, 8 skipped in 2.51s"
+      },
+      "touched_tests": [],
+      "files_changed_count": 7,
+      "insertions": 1893,
+      "deletions": 1648,
+      "churn": 3541,
+      "fixed": true,
+      "failure_reasons": [],
+      "usage": {
+        "available": true,
+        "sessions": 1,
+        "session_ids": [
+          "ses_d8ecd13b0ffeSE4If9iB04r1wI"
+        ],
+        "cost_usd": 0.051084,
+        "tokens": {
+          "input": 133298,
+          "output": 5847,
+          "reasoning": 28455,
+          "cache_read": 3502848
+        }
+      },
+      "patch_path": "docs/analysis/ab-20261213-monolith3/runs/sumd-extractor-split--triz_v2_lean.patch",
+      "prompt_chars": 3202
+    },
+    {
+      "task_id": "diagit-projection-split",
+      "repository": "semcod/diagit",
+      "ticket": "P3-DIAGIT-SPLIT",
+      "rel_file": "src/diagit/infrastructure/projection.py",
+      "target_function": "window_comparison",
+      "arm": "baseline",
+      "agent_rc": 0,
+      "timed_out": false,
+      "duration_s": 183.839,
+      "loc_before": 1229,
+      "loc_after": 19,
+      "max_module_loc_after": 436,
+      "new_py_files": [
+        "src/diagit/infrastructure/projection_queries.py",
+        "src/diagit/infrastructure/projection_schema.py",
+        "src/diagit/infrastructure/projection_store.py",
+        "src/diagit/infrastructure/projection_window.py",
+        "src/diagit/infrastructure/projection_window_helpers.py"
+      ],
+      "new_submodules_count": 5,
+      "target_cc_before": 61,
+      "target_cc_after": 7,
+      "smuggled_helpers": [],
+      "smuggled_count": 0,
+      "moved_unchanged_over15": [],
+      "pre_ruff": 0,
+      "post_ruff": 0,
+      "ruff_delta": 0,
+      "pytest": {
+        "returncode": 0,
+        "passed": true,
+        "passed_tests": 10,
+        "duration_s": 1.829,
+        "tail": "..........                                                               [100%]\n10 passed in 1.33s"
+      },
+      "touched_tests": [],
+      "files_changed_count": 6,
+      "insertions": 1479,
+      "deletions": 1221,
+      "churn": 2700,
+      "fixed": true,
+      "failure_reasons": [],
+      "usage": {
+        "available": true,
+        "sessions": 1,
+        "session_ids": [
+          "ses_d8ed5ef15ffe4u43WuPpMdkX5n"
+        ],
+        "cost_usd": 0.03665,
+        "tokens": {
+          "input": 77375,
+          "output": 19034,
+          "reasoning": 14632,
+          "cache_read": 1614712
+        }
+      },
+      "patch_path": "docs/analysis/ab-20261213-monolith3/runs/diagit-projection-split--baseline.patch",
+      "prompt_chars": 1484
+    },
+    {
+      "task_id": "diagit-projection-split",
+      "repository": "semcod/diagit",
+      "ticket": "P3-DIAGIT-SPLIT",
+      "rel_file": "src/diagit/infrastructure/projection.py",
+      "target_function": "window_comparison",
+      "arm": "triz_v1_verbose",
+      "agent_rc": 0,
+      "timed_out": false,
+      "duration_s": 187.096,
+      "loc_before": 1229,
+      "loc_after": 120,
+      "max_module_loc_after": 444,
+      "new_py_files": [
+        "src/diagit/infrastructure/projection_core.py",
+        "src/diagit/infrastructure/projection_queries.py",
+        "src/diagit/infrastructure/projection_schema.py",
+        "src/diagit/infrastructure/projection_window.py",
+        "src/diagit/infrastructure/projection_window_support.py"
+      ],
+      "new_submodules_count": 5,
+      "target_cc_before": 61,
+      "target_cc_after": 4,
+      "smuggled_helpers": [],
+      "smuggled_count": 0,
+      "moved_unchanged_over15": [],
+      "pre_ruff": 0,
+      "post_ruff": 0,
+      "ruff_delta": 0,
+      "pytest": {
+        "returncode": 0,
+        "passed": true,
+        "passed_tests": 10,
+        "duration_s": 2.2,
+        "tail": "..........                                                               [100%]\n10 passed in 1.66s"
+      },
+      "touched_tests": [],
+      "files_changed_count": 6,
+      "insertions": 1616,
+      "deletions": 1212,
+      "churn": 2828,
+      "fixed": true,
+      "failure_reasons": [],
+      "usage": {
+        "available": true,
+        "sessions": 1,
+        "session_ids": [
+          "ses_d8ed2fc42ffeHk32Rb8AsHqOtg"
+        ],
+        "cost_usd": 0.040058,
+        "tokens": {
+          "input": 95882,
+          "output": 1979,
+          "reasoning": 33778,
+          "cache_read": 1407232
+        }
+      },
+      "patch_path": "docs/analysis/ab-20261213-monolith3/runs/diagit-projection-split--triz_v1_verbose.patch",
+      "prompt_chars": 5320
+    },
+    {
+      "task_id": "diagit-projection-split",
+      "repository": "semcod/diagit",
+      "ticket": "P3-DIAGIT-SPLIT",
+      "rel_file": "src/diagit/infrastructure/projection.py",
+      "target_function": "window_comparison",
+      "arm": "triz_v2_lean",
+      "agent_rc": 124,
+      "timed_out": true,
+      "duration_s": 360.305,
+      "loc_before": 1229,
+      "loc_after": 294,
+      "max_module_loc_after": 521,
+      "new_py_files": [
+        "src/diagit/infrastructure/projection_events.py",
+        "src/diagit/infrastructure/projection_org.py",
+        "src/diagit/infrastructure/projection_schema.py",
+        "src/diagit/infrastructure/projection_window_support.py",
+        "src/diagit/infrastructure/projection_windows.py"
+      ],
+      "new_submodules_count": 5,
+      "target_cc_before": 61,
+      "target_cc_after": 6,
+      "smuggled_helpers": [],
+      "smuggled_count": 0,
+      "moved_unchanged_over15": [],
+      "pre_ruff": 0,
+      "post_ruff": 0,
+      "ruff_delta": 0,
+      "pytest": {
+        "returncode": 0,
+        "passed": true,
+        "passed_tests": 10,
+        "duration_s": 5.869,
+        "tail": "..........                                                               [100%]\n10 passed in 1.08s"
+      },
+      "touched_tests": [],
+      "files_changed_count": 6,
+      "insertions": 1268,
+      "deletions": 952,
+      "churn": 2220,
+      "fixed": false,
+      "failure_reasons": [
+        "timed_out"
+      ],
+      "usage": {
+        "available": true,
+        "sessions": 1,
+        "session_ids": [
+          "ses_d8ecfed77ffeB35C50vcgKXV9e"
+        ],
+        "cost_usd": 0.040482,
+        "tokens": {
+          "input": 84117,
+          "output": 26499,
+          "reasoning": 11539,
+          "cache_read": 1680529
+        }
+      },
+      "patch_path": "docs/analysis/ab-20261213-monolith3/runs/diagit-projection-split--triz_v2_lean.patch",
+      "prompt_chars": 3606
+    },
+    {
+      "task_id": "fixos-cleanup-split",
+      "repository": "semcod/fixos",
+      "ticket": "P3-FIXOS-SPLIT",
+      "rel_file": "fixos/diagnostics/service_cleanup.py",
+      "target_function": "build_safe_age_actions",
+      "arm": "baseline",
+      "agent_rc": 124,
+      "timed_out": true,
+      "duration_s": 360.235,
+      "loc_before": 2417,
+      "loc_after": 63,
+      "max_module_loc_after": 519,
+      "new_py_files": [
+        "fixos/diagnostics/_service_cleanup_commands.py",
+        "fixos/diagnostics/_service_cleanup_constants.py",
+        "fixos/diagnostics/_service_cleanup_docker.py",
+        "fixos/diagnostics/_service_cleanup_ollama.py",
+        "fixos/diagnostics/_service_cleanup_plan.py",
+        "fixos/diagnostics/_service_cleanup_risk.py",
+        "fixos/diagnostics/_service_cleanup_safe_actions.py",
+        "fixos/diagnostics/_service_cleanup_tmp.py",
+        "fixos/diagnostics/_service_cleanup_utils.py"
+      ],
+      "new_submodules_count": 9,
+      "target_cc_before": 75,
+      "target_cc_after": 1,
+      "smuggled_helpers": [],
+      "smuggled_count": 0,
+      "moved_unchanged_over15": [],
+      "pre_ruff": 0,
+      "post_ruff": 3,
+      "ruff_delta": 3,
+      "pytest": {
+        "returncode": 0,
+        "passed": true,
+        "passed_tests": 40,
+        "duration_s": 6.257,
+        "tail": "ytest-9.1.1, pluggy-1.6.0\nrootdir: /home/tom/github/semcod/fixos/.worktrees/triz-p3-fixos-cleanup-split-baseline\nconfigfile: pytest.ini (WARNING: ignoring pytest config in pyproject.toml!)\nplugins: cov-7.1.0, sugar-1.1.1, mock-3.15.1, anyio-4.14.2, timeout-2.4.0, xdist-3.8.0\ntimeout: 30.0s\ntimeout method: thread\ntimeout func_only: False\ncollected 40 items\n\ntests/unit/test_service_cleanup.py ..................................... [ 92%]\n...                                                                      [100%]\n\n============================== 40 passed in 5.26s =============================="
+      },
+      "touched_tests": [],
+      "files_changed_count": 10,
+      "insertions": 2705,
+      "deletions": 2401,
+      "churn": 5106,
+      "fixed": false,
+      "failure_reasons": [
+        "timed_out",
+        "ruff_regression:+3"
+      ],
+      "usage": {
+        "available": true,
+        "sessions": 1,
+        "session_ids": [
+          "ses_d8ed5e932ffeWD3HHM9K8pvspv"
+        ],
+        "cost_usd": 0.054928,
+        "tokens": {
+          "input": 119447,
+          "output": 21957,
+          "reasoning": 22604,
+          "cache_read": 3424768
+        }
+      },
+      "patch_path": "docs/analysis/ab-20261213-monolith3/runs/fixos-cleanup-split--baseline.patch",
+      "prompt_chars": 1453
+    },
+    {
+      "task_id": "fixos-cleanup-split",
+      "repository": "semcod/fixos",
+      "ticket": "P3-FIXOS-SPLIT",
+      "rel_file": "fixos/diagnostics/service_cleanup.py",
+      "target_function": "build_safe_age_actions",
+      "arm": "triz_v1_verbose",
+      "agent_rc": 0,
+      "timed_out": false,
+      "duration_s": 289.23,
+      "loc_before": 2417,
+      "loc_after": 53,
+      "max_module_loc_after": 908,
+      "new_py_files": [
+        "fixos/diagnostics/_cleanup_catalog_mixin.py",
+        "fixos/diagnostics/_cleanup_constants.py",
+        "fixos/diagnostics/_cleanup_docker_mixin.py",
+        "fixos/diagnostics/_cleanup_ollama_mixin.py",
+        "fixos/diagnostics/_cleanup_plan_mixin.py",
+        "fixos/diagnostics/_cleanup_space_mixin.py"
+      ],
+      "new_submodules_count": 6,
+      "target_cc_before": 75,
+      "target_cc_after": 7,
+      "smuggled_helpers": [],
+      "smuggled_count": 0,
+      "moved_unchanged_over15": [],
+      "pre_ruff": 0,
+      "post_ruff": 0,
+      "ruff_delta": 0,
+      "pytest": {
+        "returncode": 0,
+        "passed": true,
+        "passed_tests": 40,
+        "duration_s": 7.678,
+        "tail": ".1.1, pluggy-1.6.0\nrootdir: /home/tom/github/semcod/fixos/.worktrees/triz-p3-fixos-cleanup-split-triz_v1_verbose\nconfigfile: pytest.ini (WARNING: ignoring pytest config in pyproject.toml!)\nplugins: cov-7.1.0, sugar-1.1.1, mock-3.15.1, anyio-4.14.2, timeout-2.4.0, xdist-3.8.0\ntimeout: 30.0s\ntimeout method: thread\ntimeout func_only: False\ncollected 40 items\n\ntests/unit/test_service_cleanup.py ..................................... [ 92%]\n...                                                                      [100%]\n\n============================== 40 passed in 3.60s =============================="
+      },
+      "touched_tests": [],
+      "files_changed_count": 7,
+      "insertions": 2805,
+      "deletions": 2406,
+      "churn": 5211,
+      "fixed": true,
+      "failure_reasons": [],
+      "usage": {
+        "available": true,
+        "sessions": 1,
+        "session_ids": [
+          "ses_d8ed010daffeSAaZ3NqsOpAoDb"
+        ],
+        "cost_usd": 0.065829,
+        "tokens": {
+          "input": 137796,
+          "output": 2800,
+          "reasoning": 54398,
+          "cache_read": 3613696
+        }
+      },
+      "patch_path": "docs/analysis/ab-20261213-monolith3/runs/fixos-cleanup-split--triz_v1_verbose.patch",
+      "prompt_chars": 5510
+    },
+    {
+      "task_id": "fixos-cleanup-split",
+      "repository": "semcod/fixos",
+      "ticket": "P3-FIXOS-SPLIT",
+      "rel_file": "fixos/diagnostics/service_cleanup.py",
+      "target_function": "build_safe_age_actions",
+      "arm": "triz_v2_lean",
+      "agent_rc": 0,
+      "timed_out": false,
+      "duration_s": 318.636,
+      "loc_before": 2417,
+      "loc_after": 51,
+      "max_module_loc_after": 840,
+      "new_py_files": [
+        "fixos/diagnostics/_age_actions_mixin.py",
+        "fixos/diagnostics/_cleanup_constants.py",
+        "fixos/diagnostics/_cleanup_plan_mixin.py",
+        "fixos/diagnostics/_docker_cleanup_mixin.py",
+        "fixos/diagnostics/_ollama_cleanup_mixin.py",
+        "fixos/diagnostics/_service_catalog_mixin.py",
+        "fixos/diagnostics/_space_cleanup_mixin.py"
+      ],
+      "new_submodules_count": 7,
+      "target_cc_before": 75,
+      "target_cc_after": 9,
+      "smuggled_helpers": [],
+      "smuggled_count": 0,
+      "moved_unchanged_over15": [],
+      "pre_ruff": 0,
+      "post_ruff": 0,
+      "ruff_delta": 0,
+      "pytest": {
+        "returncode": 0,
+        "passed": true,
+        "passed_tests": 40,
+        "duration_s": 2.618,
+        "tail": "t-9.1.1, pluggy-1.6.0\nrootdir: /home/tom/github/semcod/fixos/.worktrees/triz-p3-fixos-cleanup-split-triz_v2_lean\nconfigfile: pytest.ini (WARNING: ignoring pytest config in pyproject.toml!)\nplugins: cov-7.1.0, sugar-1.1.1, mock-3.15.1, anyio-4.14.2, timeout-2.4.0, xdist-3.8.0\ntimeout: 30.0s\ntimeout method: thread\ntimeout func_only: False\ncollected 40 items\n\ntests/unit/test_service_cleanup.py ..................................... [ 92%]\n...                                                                      [100%]\n\n============================== 40 passed in 1.83s =============================="
+      },
+      "touched_tests": [],
+      "files_changed_count": 8,
+      "insertions": 2721,
+      "deletions": 2406,
+      "churn": 5127,
+      "fixed": true,
+      "failure_reasons": [],
+      "usage": {
+        "available": true,
+        "sessions": 1,
+        "session_ids": [
+          "ses_d8ecb07cdffeVC67JboQDAASFo"
+        ],
+        "cost_usd": 0.071948,
+        "tokens": {
+          "input": 187075,
+          "output": 31531,
+          "reasoning": 27954,
+          "cache_read": 2732032
+        }
+      },
+      "patch_path": "docs/analysis/ab-20261213-monolith3/runs/fixos-cleanup-split--triz_v2_lean.patch",
+      "prompt_chars": 3537
+    }
+  ],
+  "uribus_publish": {
+    "authority": "ADVISORY",
+    "plan_only": false,
+    "signal_code": "MODULE_MONOLITH_SPLIT",
+    "matrix_key": "34:36",
+    "uribus": {
+      "actor": "service:triz",
+      "command_id": "d28b6a41e8ea4df488f400593d321a92",
+      "log_event_id": "uribus-log-d28b6a41e8ea4df4",
+      "node": "urtlog-rest",
+      "ok": true,
+      "plan_event_id": "uribus-plan-d28b6a41e8ea4df4",
+      "replayed": false,
+      "result": {
+        "evaluation": {
+          "diagnosis_accurate": null,
+          "duration_ms": 2542428.0,
+          "executor": "service:triz-advisory",
+          "failure_class": "none",
+          "failure_fingerprint": "",
+          "next_action": "complete",
+          "outcome": "succeeded",
+          "progress_delta": 2,
+          "reason_code": "MODULE_MONOLITH_SPLIT",
+          "repository": "wellmanifest/triz",
+          "score": 90,
+          "state_clean": true,
+          "subject_event_id": "triz-b8e72fcc727341c8",
+          "target_urn": "urn:triz:benchmark:monolith3-20261213"
+        },
+        "event_id": "eval-9486c179bd89f2d943392c4464894f36",
+        "recorded": true
+      },
+      "schema": "uritime.uribus/v1",
+      "status": "succeeded",
+      "subject": "urt.default.log.eval.record",
+      "tenant": "default",
+      "uri": "proc://uribus/eval/record"
+    }
+  }
+}

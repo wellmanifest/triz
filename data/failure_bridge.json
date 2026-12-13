@@ -1,6 +1,6 @@
 {
   "schema": "wellmanifest.triz/failure-bridge/v1",
-  "version": "0.6.0",
+  "version": "0.8.0",
   "authority": "ADVISORY",
   "description": "Maps operational limits (wellmanifest/nolimits), UriBus/autonomy failure signals, and Maskservice runtime symptoms to canonical Most TRIZ contradiction-matrix cells and physical separation dimensions.",
   "signals": {
@@ -515,6 +515,23 @@
       "aliases": [
         "CODING-EXECUTION-FAILED",
         "code_defect"
+      ],
+      "related_pilots": [
+        "triz-07-autonomy-coding-agent-reconciler-worktree-blindness"
+      ]
+    },
+    "MODULE_MONOLITH_SPLIT": {
+      "category": "autonomy",
+      "title": "Oversized Python module exceeds line/complexity maintainability threshold",
+      "improving_parameter": 34,
+      "worsening_parameter": 36,
+      "separation_dimension": "between_whole_and_parts",
+      "recommended_lane": "code_repair",
+      "remediation_ref": "Partition cohesive concerns into private submodules (#1/#2) and preserve public re-exports in the facade (#24)",
+      "summary": "Split monolithic modules into cohesive submodules while preserving all public symbols, re-exports, and monkeypatch targets in the facade module.",
+      "aliases": [
+        "LARGE_MODULE_SPLIT",
+        "MONOLITH_OVER_LOC"
       ],
       "related_pilots": [
         "triz-07-autonomy-coding-agent-reconciler-worktree-blindness"

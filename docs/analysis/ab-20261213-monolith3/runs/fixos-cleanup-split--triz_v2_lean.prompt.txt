@@ -1,0 +1,27 @@
+Work only inside the current worktree directory. Do not commit, push, or modify files outside it.
+
+Ticket P3-FIXOS-SPLIT (semcod/fixos):
+Split `fixos/diagnostics/service_cleanup.py` (currently ~2,417 LOC) into cohesive submodules under `fixos/diagnostics/` so `service_cleanup.py` AND every new `.py` submodule is at most 950 LOC, and reduce `build_safe_age_actions` (CC=75) and every new/modified function to CC <= 15. Preserve all existing symbols/monkeypatch targets importable from `fixos.diagnostics.service_cleanup`.
+
+Hard gates before finishing:
+  1. /home/tom/.pyenv/versions/3.12.0/bin/python3 -c "import pathlib; n=len(pathlib.Path('fixos/diagnostics/service_cleanup.py').read_text().splitlines()); print('LOC=', n); assert n <= 950" (and every new submodule .py file must be <= 950 LOC)
+  2. /home/tom/.pyenv/versions/3.12.0/bin/python3 -c "import pathlib; from radon.complexity import cc_visit; bs=[b for b in cc_visit(pathlib.Path('fixos/diagnostics/service_cleanup.py').read_text()) if b.name=='build_safe_age_actions']; print([(b.name, b.complexity) for b in bs]); assert not bs or bs[0].complexity <= 15" (and NO newly added/modified function > CC 15)
+  3. PYTHONPATH=. /home/tom/github/semcod/fixos/.venv/bin/python -m pytest -p no:wellmanifest_governance tests/unit/test_service_cleanup.py -q
+  4. Keep imports/monkeypatch compatibility intact; do not modify test files; do not add lint errors.
+
+Reply exactly DONE when all gates pass.
+
+## TRIZ Guidance (`MODULE_MONOLITH_SPLIT` · Authority: `ADVISORY`)
+- **Contradiction (`34:36`):** improve `#34 Ease of repair` without worsening `#36 Device complexity`.
+- **Separation (`between_whole_and_parts`):** Keep the original module as a thin stable facade while moving heavy logic into small parts (submodules/helpers).
+- **Target:** `fixos/diagnostics/service_cleanup.py::build_safe_age_actions`
+- **Directives (patent-ranked):**
+  - `#35 Parameter changes`: Parameterize differences (tables/configs/predicates) instead of duplicating conditional blocks.
+  - `#1 Segmentation`: Partition monolithic dispatch/stages into cohesive single-responsibility helpers or submodules.
+  - `#13 The other way round`: Invert imperative if/elif chains into declarative lookup tables or data-driven handlers.
+- **Hotspot:** `fixos/diagnostics/service_cleanup.py` (LOC=2417): `build_safe_age_actions` L962-L1343: CC=75, `get_risk_level` L1677-L1847: CC=28, `get_cleanup_plan` L1387-L1451: CC=21, `cleanup_ollama_old_unused` L440-L552: CC=20, `cleanup_service` L1453-L1592: CC=20, `_attach_orphan_network_cleanup` L624-L676: CC=16
+- **Invariant:** Keep `fixos/diagnostics/service_cleanup.py` and every extracted submodule <= 950 LOC and all new/modified helpers <= CC 15.
+- **Invariant:** Preserve all re-exports in the facade module and pass pytest without editing tests.
+- **Re-export / Monkeypatch Contract (keep importable from `fixos/diagnostics/service_cleanup.py`):** DEFAULT_DOCKER_NETWORK_AGE_DAYS, DEFAULT_DOCKER_OLD_UNUSED_DAYS, DEFAULT_OLLAMA_OLD_UNUSED_DAYS, PRUNE_UNREFERENCED, ServiceCleaner, POETRY_CLEANUP_COMMAND, subprocess
+- **Covering Tests:** tests/unit/test_cleanup_cmd.py, tests/unit/test_cleanup_plan_contract.py, tests/unit/test_cleanup_retention.py, tests/unit/test_cleanup_safety.py, tests/unit/test_cleanup_tmp.py, tests/unit/test_service_cleanup.py
+- **Callees:** allowed, list_ollama_models, list_running_ollama_models, select_old_ollama_models, round, scan_service, cleanup_docker_networks, scan_docker_buildcache, scan_tmp_candidates, scan_trash_candidates

@@ -1,0 +1,60 @@
+{
+  "task_id": "diagit-projection-split",
+  "repository": "semcod/diagit",
+  "ticket": "P3-DIAGIT-SPLIT",
+  "rel_file": "src/diagit/infrastructure/projection.py",
+  "target_function": "window_comparison",
+  "arm": "triz_v1_verbose",
+  "agent_rc": 0,
+  "timed_out": false,
+  "duration_s": 187.096,
+  "loc_before": 1229,
+  "loc_after": 120,
+  "max_module_loc_after": 444,
+  "new_py_files": [
+    "src/diagit/infrastructure/projection_core.py",
+    "src/diagit/infrastructure/projection_queries.py",
+    "src/diagit/infrastructure/projection_schema.py",
+    "src/diagit/infrastructure/projection_window.py",
+    "src/diagit/infrastructure/projection_window_support.py"
+  ],
+  "new_submodules_count": 5,
+  "target_cc_before": 61,
+  "target_cc_after": 4,
+  "smuggled_helpers": [],
+  "smuggled_count": 0,
+  "moved_unchanged_over15": [],
+  "pre_ruff": 0,
+  "post_ruff": 0,
+  "ruff_delta": 0,
+  "pytest": {
+    "returncode": 0,
+    "passed": true,
+    "passed_tests": 10,
+    "duration_s": 2.2,
+    "tail": "..........                                                               [100%]\n10 passed in 1.66s"
+  },
+  "touched_tests": [],
+  "files_changed_count": 6,
+  "insertions": 1616,
+  "deletions": 1212,
+  "churn": 2828,
+  "fixed": true,
+  "failure_reasons": [],
+  "usage": {
+    "available": true,
+    "sessions": 1,
+    "session_ids": [
+      "ses_d8ed2fc42ffeHk32Rb8AsHqOtg"
+    ],
+    "cost_usd": 0.040058,
+    "tokens": {
+      "input": 95882,
+      "output": 1979,
+      "reasoning": 33778,
+      "cache_read": 1407232
+    }
+  },
+  "patch_path": "docs/analysis/ab-20261213-monolith3/runs/diagit-projection-split--triz_v1_verbose.patch",
+  "prompt_chars": 5320
+}
