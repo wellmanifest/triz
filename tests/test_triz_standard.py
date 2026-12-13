@@ -163,7 +163,7 @@ def test_cli_smoke(tmp_path: Path) -> None:
     assert json.loads(r_bad.stdout)["valid"] is False
 
     r_draft = subprocess.run(
-        [sys.executable, "-m", "triz_standard", "export-planfile-draft", "examples/case-04-maskservice-domains-qualification-drift.json"],
+        [sys.executable, "-m", "triz_standard", "export-planfile-draft", "examples/case-08-autonomy-willman-observation-awaiting-rule-backlog.json"],
         cwd=ROOT, env=env, capture_output=True, text=True, check=False,
     )
     assert r_draft.returncode == 0
@@ -171,7 +171,7 @@ def test_cli_smoke(tmp_path: Path) -> None:
     assert draft_out["schema"] == "wellmanifest.triz/planfile-draft/v1"
     assert draft_out["authority"] == "ADVISORY"
     assert draft_out["priority"] == "high"
-    assert "triz:35-27" in draft_out["labels"]
+    assert "triz:38-27" in draft_out["labels"]
     assert draft_out["command"][:3] == ["planfile", "ticket", "create"]
 
     r_draft_bad = subprocess.run(
@@ -185,6 +185,8 @@ def test_export_planfile_draft_fail_closed() -> None:
     case_doc = _read_json(ROOT / "examples" / "case-04-maskservice-domains-qualification-drift.json")
     draft = export_planfile_draft(case_doc)
     assert draft["case_id"] == "triz-04-maskservice-domains-qualification-drift"
+    assert draft["priority"] == "normal"
+    assert "triz:35-27" in draft["labels"]
     assert "--no-sync" in draft["command"]
 
     bad = copy.deepcopy(case_doc)

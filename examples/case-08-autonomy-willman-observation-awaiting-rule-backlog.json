@@ -1,68 +1,77 @@
 {
   "schema": "wellmanifest.triz/case/v1",
   "id": "triz-08-autonomy-willman-observation-awaiting-rule-backlog",
-  "title": "Willman Observation Autonomy (NOWY PILOTAŻ): zator 505 incydentów awaiting_rule",
+  "title": "Willman Observation Autonomy (PILOTAŻ #2): bezstratna archiwizacja 685 przestarzałych (>7d) incydentów",
   "domain": "autonomy",
   "repository": "heyasa/willman",
-  "ticket": "next-triz-pilot-willman-rules",
+  "ticket": "triz-08 / dec_a7dc62df06f53e79",
   "authority": "ADVISORY",
-  "specific_problem": "Usługa willman-observation-autonomy.service odnotowuje ticket_attempts=0, ticket_bindings=0 i gromadzi 505 incydentów w stanie awaiting_rule w autonomy.sqlite, ponieważ podpisana polityka ma tylko jedną regułę (WILLMAN-STRATEGY-POLICY-MISSING), podczas gdy dominują kody willmux/reflex (willman.task, koru.develop_ticket/v1, WMX-WINDOW-LOAD-FAILED).",
+  "specific_problem": "W controller/autonomy.sqlite usługi willman-observation-autonomy.service zalega 739 rekordów (w tym 685 starszych niż 7 dni, aż od 2026-10-15, głównie awaiting_rule dla willmux/reflex), które są pomijane przez max_age w każdym cyklu, a jednocześnie powiększają zrzut cycle.json i dziennik o ~147 KB co godzinę przy aktywnych jedynie 53 wpisach z ostatnich 7 dni.",
   "contradiction": {
     "type": "hybrid",
-    "statement": "Zwiększenie stopnia automatyzacji reakcji na obserwacje (#38) bez utraty niezawodności (#27) — ślepe dodanie auto-execu dla dowolnych kodów narusza bezpieczeństwo, a twarda lista 1 reguły paraliżuje pętlę.",
+    "statement": "Zwiększenie stopnia automatyzacji i obserwowalności świeżych awarii (#38) bez utraty niezawodności i historii audytowej (#27) — samo usuwanie grozi utratą historii, a trzymanie wszystkich 739 historycznych incydentów zaśmieca żywą pętlę.",
     "improving_parameter": 38,
     "worsening_parameter": 27,
-    "physical_opposition": "Kontroler musi pozostawać ograniczony do haszowo przypiętych bezpiecznych reguł i jednocześnie nie zamrażać 505 powtarzalnych sygnałów w stanie awaiting_rule.",
+    "physical_opposition": "Kontroler musi jednocześnie zachować pełny audyt starych incydentów oraz operować wyłącznie na bieżącej kolejce z ostatnich 7 dni.",
     "physical_separation": "upon_condition"
   },
-  "ifr": "Powtarzalne nieznane kody obserwacji grupują się przez UriBus według (source, code) i automatycznie generują jedną propozycję reguły / ticket Planfile przez CoTutorial + TellMesh, zamiast milcząco zalegać w kolejce.",
+  "ifr": "Przestarzałe (>7 dni, niezweryfikowane) incydenty są bezstratnie przenoszone pod cycle.lock do podpisanej kopii SQLite + archiwum JSONL w heyasa/willman/.subactor/recovery/, a żywa baza autonomy.sqlite kurczy się przez VACUUM do bieżących ~53 incydentów.",
   "resources": [
-    "SQLite autonomy.sqlite (505 awaiting_rule + 233 pending z dokładnymi polami source, code, subject)",
-    "UriBus routing z bucketed idempotency + circuit breaker",
-    "Wzorzec uribus_trigger.py (lane none / deterministic_repair / code_repair / park_external)"
+    "SQLite autonomy.sqlite (739 wierszy: 1 verified, 53 w oknie <=7d, 685 starszych >7d)",
+    "Natywna blokada cycle.lock (fcntl.flock) z willman/autonomy.py oraz sqlite3.Connection.backup()",
+    "Brama CoTutorial + TellMesh (dec_a7dc62df06f53e79)"
   ],
   "matrix_lookup": {
     "found_in_matrix": true,
     "principles": [11, 27, 32],
-    "notes": "Komórka macierzy 38:27 -> [11, 27, 32] + rozdzielenie po warunku klasyfikacji i pośredniku TellMesh."
+    "notes": "Komórka macierzy 38:27 -> [11, 27, 32], rozszerzona o zasadę #34 (Odrzucanie i regeneracja / archiwizacja zużytych wierszy >7d) i rozdzielenie po warunku wieku."
   },
   "principle_evaluations": [
     {
       "principle_id": 11,
       "disposition": "applied",
-      "rationale": "Wcześniejsza poduszka bezpieczeństwa: nieznane kody nigdy nie uruchamiają lokalnego skryptu naprawczego — trafiają wyłącznie do bezpiecznej eskalacji z deduplikacją i limitem zapytań."
+      "rationale": "Wcześniejsza poduszka bezpieczeństwa: przed usunięciem ani jednego rekordu wykonujemy pełny online backup SQLite (autonomy-pre-archive.sqlite) i archiwum JSONL pod lockiem cycle.lock, a nieznane kody nadal nie dostają ślepego auto-execu."
     },
     {
       "principle_id": 27,
       "disposition": "applied",
-      "rationale": "Jednorazowe, krótkotrwałe propozycje klasyfikacji (deduplikowane po (source, code)) wygasające po rozpatrzeniu przez właściciela zamiast 505 wiszących wpisów w bazie."
+      "rationale": "Krótki horyzont życia (7 dni) w gorącej tabeli roboczej zamiast wiecznego trzymania jednorazowych incydentów sprzed 2 miesięcy."
     },
     {
       "principle_id": 32,
       "disposition": "adapted",
-      "rationale": "Wyraźna wizualna kategoryzacja w TellMesh/UriBus według (source, code) i liczności incydentów, aby właściciel zatwierdził 5 dominujących klas jednym kliknięciem."
+      "rationale": "Oczyszczenie widoku telemetrycznego i cycle.json z 685 archiwalnych wpisów przywraca czytelność świeżych 24h sygnałów (WMX-WINDOW-LOAD-FAILED, AUTONOMY_UNIT_FAILED)."
+    },
+    {
+      "principle_id": 34,
+      "disposition": "applied",
+      "rationale": "Odrzucanie i regeneracja: bezstratne zrzucenie >7d rekordów do JSONL z SHA-256 i kompaktacja SQLite przez VACUUM."
     }
   ],
   "selected_solution": {
-    "summary": "Pilotowy plan podłączenia grupowania (source, code) z autonomy.sqlite do uribus_trigger/CoTutorial+TellMesh: top 5 dominujących kodów (willman.task 96, koru.develop_ticket 92, koru.dispatch_next 59, system.command 48, kvm.windows 48) dostaje jawne reguły park/ticket/repair po akceptacji właściciela.",
-    "applied_principles": [11, 27, 32],
+    "summary": "Przygotowany i zakolejkowany w TellMesh (dec_a7dc62df06f53e79) skrypt archive-stale-observation-incidents.sh: blokada cycle.lock, online backup SQLite, eksport 685 wierszy >7d do JSONL z sumą SHA-256, usunięcie wyłącznie zarchiwizowanych rekordów, VACUUM i weryfikacja willman-observation-autonomy.service.",
+    "applied_principles": [11, 27, 32, 34],
     "artifacts": [
-      "/home/tom/.local/state/subactor/willman-observation-autonomy/reflex-source-routing-20261015/policy.json",
+      "/home/tom/github/heyasa/willman/.subactor/recovery/archive-stale-observation-incidents.sh",
+      "/home/tom/github/uri-pot/uritask/.subactor/recovery/cotutorial/ops-willman-archive-stale-incidents-20261213.json",
       "/home/tom/.local/state/subactor/willman-observation-autonomy/controller/autonomy.sqlite"
     ]
   },
   "verification": {
     "commands": [
-      "systemctl --user status willman-observation-autonomy.service --no-pager",
-      "journalctl --user -u willman-observation-autonomy.service -n 5 --no-pager"
+      "bash /home/tom/github/heyasa/willman/.subactor/recovery/archive-stale-observation-incidents.sh observe",
+      "bash /home/tom/github/heyasa/willman/.subactor/recovery/archive-stale-observation-incidents.sh apply-and-verify"
     ],
     "metrics": {
-      "awaiting_rule_total": 505,
-      "pending_total": 233,
-      "ticket_attempts": 0,
-      "top_5_codes_count": 343
+      "total_rows": 739,
+      "verified_rows": 1,
+      "active_within_7d": 53,
+      "stale_gt_7d": 685,
+      "db_bytes_before": 581632,
+      "tellmesh_request_id": "dec_a7dc62df06f53e79"
     },
     "evidence_refs": [
+      "dec_a7dc62df06f53e79 (receipt-a593a16c4bbe.json)",
       "willman-observation-autonomy controller/autonomy.sqlite (2026-12-13)"
     ],
     "grants_authority": false

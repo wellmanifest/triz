@@ -2,7 +2,7 @@
 
 **Normatywny standard i silnik „Mostu TRIZ” (Teoria Rozwiązywania Innowacyjnych Zadań) dla ekosystemu `wellmanifest/*`, projektów sprzętowo-programowych `maskservice/*` oraz pętli autonomicznych.**
 
-Status: `0.2.0` · Authority: **`ADVISORY`** (TRIZ systematyzuje i ukierunkowuje analizę sprzeczności; nigdy nie nadaje uprawnień wykonania ani merge'u).
+Status: `0.3.0` · Authority: **`ADVISORY`** (TRIZ systematyzuje i ukierunkowuje analizę sprzeczności; nigdy nie nadaje uprawnień wykonania ani merge'u).
 
 ## HOME vs ADOPT (macierz granic)
 
@@ -62,7 +62,7 @@ PYTHONPATH=src python3 -m triz_standard export-planfile-draft examples/case-04-m
 | `triz-01-maskservice-stacknet-ui-latency` | `maskservice/stacknet` (`PR #273-#275`) | `9:27` Prędkość vs Niezawodność | `[11, 35, 27, 28]` + `in_time` | `verified` |
 | `triz-02-maskservice-c2004-lp-calibration-cache` | `maskservice/c2004` (`PR #1158, #1160`) | `28:25` Dokładność pomiaru vs Strata czasu | `[24, 34, 28, 32]` + `upon_condition` | `verified` |
 | `triz-03-maskservice-firmware-flash-dev-vs-prod` | `maskservice/{stacknet,displaynet,fleet}` | `39:27` Produktywność vs Niezawodność | `[1, 35, 10, 38]` + `upon_condition` | `verified` |
-| `triz-04-maskservice-domains-qualification-drift` | `maskservice/domains` (`telemetry-test`) | `35:27` Adaptacja vs Niezawodność | `[35, 13, 8, 24]` + `between_whole_and_parts` | `proposed` |
+| `triz-04-maskservice-domains-qualification-drift` | `maskservice/domains` (`telemetry-test`) | `35:27` Adaptacja vs Niezawodność | `[35, 13, 8, 24]` + `between_whole_and_parts` | `verified` |
 | `triz-05-autonomy-fleet-stale-leases-timeout` | `subactor/coding-agent`, `uri-pot/uritask` | `39:27` Produktywność vs Niezawodność (`<30 s`) | `[1, 35, 10, 38]` + `in_space` | `verified` |
 | `triz-06-autonomy-tellmesh-strict-csp-vs-interactive-ui` | `tellmesh/tellmesh-com` (`PR #214`) | `33:27` Łatwość obsługi vs Niezawodność CSP | `[17, 27, 8, 40]` + `in_space` | `verified` |
 | `triz-07-autonomy-coding-agent-reconciler-worktree-blindness` | `subactor/coding-agent` (`PR #461`) | `28:36` Dokładność vs Złożoność | `[26, 24, 32, 28]` + `in_space` | `verified` |

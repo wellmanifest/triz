@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0 - 2026-12-13
+
+- Marked TRIZ Pilot #1 (`triz-04`, `maskservice/domains`) `verified` after live execution of `dec_3765f0aaf5bcc448` (`ms-domains-check-59986e0576754156bab5dcd530b7b443`, `6 passed in 0.46s`, `sdk_pr: 236`, `76` SDK files verified).
+- Wired TRIZ Pilot #2 (`triz-08`, `heyasa/willman`) with `observe` verification (`739` rows, `685` stale `>7d`) and TellMesh request `dec_a7dc62df06f53e79` (`proc://heyasa/willman/observation-autonomy/archive-stale-incidents-gt-7d`).
+- Pushed `wellmanifest/triz` `main` to GitHub (`https://github.com/wellmanifest/triz`).
+
 ## 0.2.0 - 2026-12-13
 
 - Added `export_planfile_draft()` and CLI `export-planfile-draft <case.json>` (`wellmanifest.triz/planfile-draft/v1`, fail-closed on invalid cases, strictly `ADVISORY`).

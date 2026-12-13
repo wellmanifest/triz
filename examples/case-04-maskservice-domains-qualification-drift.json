@@ -49,33 +49,39 @@
     }
   ],
   "selected_solution": {
-    "summary": "Przygotowany i zakolejkowany w TellMesh (dec_3765f0aaf5bcc448) skrypt refresh-domains-qualification-2c173cb.sh: promocja Validator-approved urtlog@2e0f8d60-pr236, backup starego profilu, rebuild qualified-input.tar dla 2c173cbb (6 passed) oraz automatyczna weryfikacja maskservice-domains-telemetry-test.service.",
+    "summary": "Zatwierdzony i zweryfikowany na żywo przez CoTutorial + TellMesh (dec_3765f0aaf5bcc448) skrypt refresh-domains-qualification-2c173cb.sh: promocja Validator-approved urtlog@2e0f8d60-pr236, backup starego profilu, rebuild qualified-input.tar dla 2c173cbb (6 passed) oraz zielony wynik maskservice-domains-telemetry-test.service.",
     "applied_principles": [35, 13, 24],
     "artifacts": [
       "/home/tom/github/maskservice/domains/.subactor/recovery/refresh-domains-qualification-2c173cb.sh",
       "/home/tom/github/uri-pot/uritask/.subactor/recovery/cotutorial/ops-maskservice-domains-qualify-2c173cb-20261213.json",
+      "/home/tom/github/uri-pot/uritask/.subactor/recovery/cotutorial/receipt-c5f5017fa3a5.json",
       "/home/tom/.config/maskservice/domains-qualification/profile.json"
     ]
   },
   "verification": {
     "commands": [
       "bash /home/tom/github/maskservice/domains/.subactor/recovery/refresh-domains-qualification-2c173cb.sh observe",
-      "bash /home/tom/github/maskservice/domains/.subactor/recovery/refresh-domains-qualification-2c173cb.sh apply-and-verify"
+      "bash /home/tom/github/maskservice/domains/.subactor/recovery/refresh-domains-qualification-2c173cb.sh apply-and-verify",
+      "systemctl --user start maskservice-domains-telemetry-test.service"
     ],
     "metrics": {
-      "profile_head": "8d68b2471bf4e76a7bc07978c4b744fa7134f485",
+      "profile_head": "2c173cbb8f662d7643387f94cee486bf97cdaea4",
       "target_head": "2c173cbb8f662d7643387f94cee486bf97cdaea4",
-      "target_sdk_commit": "2e0f8d6028d435a524e307facc50b99533a61a78",
-      "observe_tests_passed": 6,
-      "pinned_required_passes_before": 4,
+      "sdk_commit": "2e0f8d6028d435a524e307facc50b99533a61a78",
+      "sdk_pr": 236,
+      "sdk_files_verified": 76,
+      "all_required_tests_passed": true,
+      "pytest_summary": "6 passed in 0.46s",
+      "qualification_status": "succeeded",
+      "run_id": "ms-domains-check-59986e0576754156bab5dcd530b7b443",
       "tellmesh_request_id": "dec_3765f0aaf5bcc448"
     },
     "evidence_refs": [
-      "dec_3765f0aaf5bcc448 (receipt-df0ac95cb566.json)",
+      "dec_3765f0aaf5bcc448 (receipt-c5f5017fa3a5.json)",
       "uritime/urtlog PR #236 (BOT_kgDOEk048Q)",
-      "maskservice-domains-telemetry-test.service journal (2026-12-13)"
+      "ms-domains-check-59986e0576754156bab5dcd530b7b443 (6 passed in 0.46s)"
     ],
     "grants_authority": false
   },
-  "status": "proposed"
+  "status": "verified"
 }

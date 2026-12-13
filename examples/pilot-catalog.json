@@ -36,7 +36,7 @@
       "track": "maskservice",
       "repository": "maskservice/domains",
       "case_path": "examples/case-04-maskservice-domains-qualification-drift.json",
-      "status": "proposed"
+      "status": "verified"
     },
     {
       "id": "triz-05-autonomy-fleet-stale-leases-timeout",
