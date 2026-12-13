@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0 - 2026-12-13
+
+- Added `export_planfile_draft()` and CLI `export-planfile-draft <case.json>` (`wellmanifest.triz/planfile-draft/v1`, fail-closed on invalid cases, strictly `ADVISORY`).
+- Wired live TRIZ Pilot #1 (`triz-04`): `maskservice/domains@2c173cbb` (`6 passed`) + Validator-approved `uritime/urtlog` PR #236 (`2e0f8d60-pr236`, descendant of `c6de59c`) queued via CoTutorial + TellMesh (`dec_3765f0aaf5bcc448`).
+
 ## 0.1.0 - 2026-12-13
 
 - Bootstrap `wellmanifest/triz` standards pack (`wellmanifest.triz/*`).

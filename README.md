@@ -2,7 +2,7 @@
 
 **Normatywny standard i silnik „Mostu TRIZ” (Teoria Rozwiązywania Innowacyjnych Zadań) dla ekosystemu `wellmanifest/*`, projektów sprzętowo-programowych `maskservice/*` oraz pętli autonomicznych.**
 
-Status: `0.1.0` · Authority: **`ADVISORY`** (TRIZ systematyzuje i ukierunkowuje analizę sprzeczności; nigdy nie nadaje uprawnień wykonania ani merge'u).
+Status: `0.2.0` · Authority: **`ADVISORY`** (TRIZ systematyzuje i ukierunkowuje analizę sprzeczności; nigdy nie nadaje uprawnień wykonania ani merge'u).
 
 ## HOME vs ADOPT (macierz granic)
 
@@ -47,6 +47,9 @@ PYTHONPATH=src python3 -m triz_standard validate-catalog examples/pilot-catalog.
 
 # 4. Wygenerowanie raportu Markdown + Mermaid z jednego przypadku
 PYTHONPATH=src python3 -m triz_standard render-markdown examples/case-01-maskservice-stacknet-ui-latency.json
+
+# 5. Wygenerowanie szkicu ticketa Planfile (advisory argv + opis Mostu TRIZ)
+PYTHONPATH=src python3 -m triz_standard export-planfile-draft examples/case-04-maskservice-domains-qualification-drift.json
 ```
 
 ---

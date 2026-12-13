@@ -1,72 +1,78 @@
 {
   "schema": "wellmanifest.triz/case/v1",
   "id": "triz-04-maskservice-domains-qualification-drift",
-  "title": "Maskservice Domains (NOWY PILOTAŻ): dryf kwalifikacji po commitach governance",
+  "title": "Maskservice Domains (PILOTAŻ #1): odnowienie kwalifikacji z Validator-approved urtlog 2e0f8d60-pr236",
   "domain": "maskservice",
   "repository": "maskservice/domains",
-  "ticket": "next-triz-pilot-domains",
+  "ticket": "triz-04 / dec_3765f0aaf5bcc448",
   "authority": "ADVISORY",
-  "specific_problem": "Usługa maskservice-domains-telemetry-test.service alarmuje co 15 minut błędem product_revision_changed, ponieważ commit 2c173cb dodał bazowe pliki governance po przypięciu profile.head=8d68b247 (oraz aktywne SDK URTLog jest już na c6de59c zamiast 7603eb37).",
+  "specific_problem": "Usługa maskservice-domains-telemetry-test.service zawodzi co 15 minut błędem product_revision_changed (profile.head=8d68b247 z 4 testami vs main=2c173cbb z 6 przechodzącymi testami), a działające SDK c6de59c pochodziło z manual-owner-override PR #235 zamiast PR z dowodem BOT_kgDOEk048Q wymaganym przez verify_suite.py.",
   "contradiction": {
     "type": "hybrid",
-    "statement": "Dopuszczanie zmian governance i bezpieczeństwa bez zrywania kwalifikacji (#35 Zdolność adaptacji) nie może obniżać niezawodności (#27) gwarancji, że rzeczywisty kod telemetrii przeszedł testy.",
+    "statement": "Dopuszczanie bieżącej ewolucji telemetrii i governance (#35 Zdolność adaptacji) nie może obniżać kryptograficznej niezawodności (#27) dowodu BOT_kgDOEk048Q i izolowanego testu Docker.",
     "improving_parameter": 35,
     "worsening_parameter": 27,
-    "physical_opposition": "Kwalifikacja musi pozostawać twardo przypięta do zweryfikowanego kodu telemetrii i SDK, a jednocześnie tolerować zmiany plików spoza powierzchni telemetrii lub automatycznie odnawiać dowód przez CoTutorial+TellMesh.",
+    "physical_opposition": "Kwalifikacja musi pozostawać twardo przypięta do zweryfikowanego kodu telemetrii i SDK z dowodem Validatora, a jednocześnie odnawiać się przez CoTutorial+TellMesh przy zmianie kodu lub testów.",
     "physical_separation": "between_whole_and_parts"
   },
-  "ifr": "Każdy commit dotykający wyłącznie dokumentacji lub governance pozostawia zieloną kwalifikację powierzchni funkcjonalnej (src/ + tests/ + pyproject.toml), a faktyczna zmiana kodu automatycznie kolejkuje plan re-kwalifikacji przez UriBus + CoTutorial + TellMesh.",
+  "ifr": "Usługa kwalifikacyjna bez osłabiania żadnego sprawdzenia SHA-256 ani GraphQL BOT_kgDOEk048Q weryfikuje 6/6 testów maskservice/domains@2c173cbb z Validator-approved SDK urtlog@2e0f8d60-pr236 przez jedno kliknięcie właściciela w TellMesh.",
   "resources": [
-    "Istniejący profile.json (archive_sha256 dla tar z src/, pyproject.toml, tests/test_urtlog_bridge.py)",
-    "Aktywny UriBus + uribus_trigger + TellMesh + CoTutorial auto-resume",
-    "Wypuszczony SDK uritime/urtlog (c6de59c)"
+    "Walidowany przez ifuri-validator-agent[bot] (BOT_kgDOEk048Q) commit SDK uritime/urtlog PR #236 (2e0f8d6028d435a524e307facc50b99533a61a78), potomek c6de59c z GET /",
+    "Czyste repozytorium maskservice/domains@2c173cbb (6 passed w tests/test_urtlog_bridge.py)",
+    "Obraz kwalifikacyjny Docker sha256:2ecd3a28... oraz podpisana brama CoTutorial + TellMesh (dec_3765f0aaf5bcc448)"
   ],
   "matrix_lookup": {
     "found_in_matrix": true,
     "principles": [35, 13, 8, 24],
-    "notes": "Komórka macierzy 35:27 -> [35, 13, 8, 24] + rozdzielenie między całością repo a częścią funkcjonalną."
+    "notes": "Komórka macierzy 35:27 -> [35, 13, 8, 24] + rozdzielenie między całością profilu a częścią odświeżaną przez CoTutorial+TellMesh."
   },
   "principle_evaluations": [
     {
       "principle_id": 35,
       "disposition": "applied",
-      "rationale": "Zamiast porównywać wyłącznie globalny SHA commita product.defaultBranchRef, porównywać również deterministyczny digest drzewa (tree hash) samych katalogów src/ i tests/test_urtlog_bridge.py."
+      "rationale": "Zaktualizowano parametry odświeżanego profilu na 6 przechodzących testów (required_passes: 6) dla maskservice/domains@2c173cbb oraz aktywne SDK urtlog@2e0f8d60-pr236."
     },
     {
       "principle_id": 13,
       "disposition": "applied",
-      "rationale": "Odwrócenie: zamiast bezproduktywnie zawodzić co 15 min w cronie, zmiana rewizji po pierwszym wykryciu emituje jednokrotny sygnał UriBus i otwiera żądanie re-kwalifikacji CoTutorial."
+      "rationale": "Odwrócenie: zamiast osłabiać lub wyłączać check BOT_kgDOEk048Q w verify_suite.py, promujemy nowszy commit urtlog PR #236 (2e0f8d60), który zachowuje GET / z c6de59c i posiada pełny dowód Validatora."
     },
     {
       "principle_id": 8,
       "disposition": "rejected",
-      "rationale": "Mechaniczna przeciwwaga nie ma przełożenia na kontrakt weryfikacji artefaktów."
+      "rationale": "Mechaniczna przeciwwaga nie ma przełożenia na kryptograficzny kontrakt weryfikacji artefaktów."
     },
     {
       "principle_id": 24,
       "disposition": "applied",
-      "rationale": "Użycie CoTutorial + TellMesh jako podpisanego pośrednika przy aktualizacji ~/.config/maskservice/domains-qualification/profile.json i qualified-input.tar."
+      "rationale": "Użyto CoTutorial + TellMesh (dec_3765f0aaf5bcc448) jako podpisanego pośrednika przy promocji SDK, zapisie drop-inu i przebudowie ~/.config/maskservice/domains-qualification/profile.json z backupem."
     }
   ],
   "selected_solution": {
-    "summary": "Pilotowy plan naprawy maskservice-domains-telemetry-test.service: oddzielenie hasha powierzchni funkcjonalnej (src/ + test_urtlog_bridge.py) od HEAD repozytorium oraz wygenerowanie planu CoTutorial+TellMesh przy realnej zmianie kodu lub SDK.",
+    "summary": "Przygotowany i zakolejkowany w TellMesh (dec_3765f0aaf5bcc448) skrypt refresh-domains-qualification-2c173cb.sh: promocja Validator-approved urtlog@2e0f8d60-pr236, backup starego profilu, rebuild qualified-input.tar dla 2c173cbb (6 passed) oraz automatyczna weryfikacja maskservice-domains-telemetry-test.service.",
     "applied_principles": [35, 13, 24],
     "artifacts": [
-      "/home/tom/.config/maskservice/domains-qualification/verify_suite.py",
+      "/home/tom/github/maskservice/domains/.subactor/recovery/refresh-domains-qualification-2c173cb.sh",
+      "/home/tom/github/uri-pot/uritask/.subactor/recovery/cotutorial/ops-maskservice-domains-qualify-2c173cb-20261213.json",
       "/home/tom/.config/maskservice/domains-qualification/profile.json"
     ]
   },
   "verification": {
     "commands": [
-      "systemctl --user status maskservice-domains-telemetry-test.service --no-pager",
-      "git -C /home/tom/github/maskservice/domains diff --stat 8d68b2471bf4e76a7bc07978c4b744fa7134f485..2c173cbb8f662d7643387f94cee486bf97cdaea4"
+      "bash /home/tom/github/maskservice/domains/.subactor/recovery/refresh-domains-qualification-2c173cb.sh observe",
+      "bash /home/tom/github/maskservice/domains/.subactor/recovery/refresh-domains-qualification-2c173cb.sh apply-and-verify"
     ],
     "metrics": {
       "profile_head": "8d68b2471bf4e76a7bc07978c4b744fa7134f485",
-      "live_head": "2c173cbb8f662d7643387f94cee486bf97cdaea4",
-      "failing_reason": "product_revision_changed"
+      "target_head": "2c173cbb8f662d7643387f94cee486bf97cdaea4",
+      "target_sdk_commit": "2e0f8d6028d435a524e307facc50b99533a61a78",
+      "observe_tests_passed": 6,
+      "pinned_required_passes_before": 4,
+      "tellmesh_request_id": "dec_3765f0aaf5bcc448"
     },
     "evidence_refs": [
+      "dec_3765f0aaf5bcc448 (receipt-df0ac95cb566.json)",
+      "uritime/urtlog PR #236 (BOT_kgDOEk048Q)",
       "maskservice-domains-telemetry-test.service journal (2026-12-13)"
     ],
     "grants_authority": false

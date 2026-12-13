@@ -407,6 +407,71 @@ def render_markdown(case_doc: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def export_planfile_draft(case_doc: dict[str, Any]) -> dict[str, Any]:
+    """Export an advisory Planfile ticket draft (command argv + metadata) from a validated TRIZ case."""
+    findings = validate_case(case_doc)
+    if findings:
+        raise ValueError(f"invalid TRIZ case: {findings[0]['code']}: {findings[0]['message']}")
+
+    params = load_parameters()
+    principles = load_principles()
+    c = case_doc["contradiction"]
+    imp = int(c["improving_parameter"])
+    wrs = int(c["worsening_parameter"])
+    priority = "high" if case_doc["status"] == "proposed" else "normal"
+    labels = ["triz", f"triz:{imp}-{wrs}", str(case_doc["domain"])]
+
+    mat_ids = list(case_doc["matrix_lookup"]["principles"])
+    mat_text = ", ".join(f"#{pid} {principles[pid]['name_pl']}" for pid in mat_ids if pid in principles) or "none"
+    app_ids = list(case_doc["selected_solution"]["applied_principles"])
+    app_text = ", ".join(f"#{pid} {principles[pid]['name_pl']}" for pid in app_ids if pid in principles)
+    ver_cmds = "\n".join(f"- `{cmd}`" for cmd in case_doc["verification"].get("commands", [])) or "- metrics only"
+
+    description = "\n".join(
+        [
+            f"TRIZ Case: `{case_doc['id']}` · Repository: `{case_doc['repository']}` · Authority: `ADVISORY`",
+            "",
+            f"**Specific problem:** {case_doc['specific_problem']}",
+            f"**Contradiction ({c['type']}):** +#{imp} {params[imp]['name_pl']} vs -#{wrs} {params[wrs]['name_pl']} — {c['statement']}",
+            f"**IFR:** {case_doc['ifr']}",
+            f"**Matrix principles (`{imp}:{wrs}`):** {mat_text}",
+            f"**Applied principles:** {app_text}",
+            f"**Selected solution:** {case_doc['selected_solution']['summary']}",
+            "",
+            "**Verification commands:**",
+            ver_cmds,
+        ]
+    )
+
+    title = str(case_doc["title"])
+    command = [
+        "planfile",
+        "ticket",
+        "create",
+        title,
+        "--priority",
+        priority,
+        "--label",
+        "triz",
+        "--label",
+        f"triz:{imp}-{wrs}",
+        "--description",
+        description,
+        "--no-sync",
+    ]
+    return {
+        "schema": "wellmanifest.triz/planfile-draft/v1",
+        "authority": "ADVISORY",
+        "case_id": case_doc["id"],
+        "repository": case_doc["repository"],
+        "title": title,
+        "priority": priority,
+        "labels": labels,
+        "description": description,
+        "command": command,
+    }
+
+
 def _cli(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="WellManifest TRIZ Most TRIZ validator and lookup CLI")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -426,6 +491,9 @@ def _cli(argv: list[str] | None = None) -> int:
 
     p_md = sub.add_parser("render-markdown", help="Render Most TRIZ Markdown summary for a case file")
     p_md.add_argument("path", type=Path)
+
+    p_draft = sub.add_parser("export-planfile-draft", help="Export an advisory Planfile ticket draft JSON from a TRIZ case")
+    p_draft.add_argument("path", type=Path)
 
     sub.add_parser("list-parameters", help="List all 39 canonical engineering parameters")
     sub.add_parser("list-principles", help="List all 40 canonical inventive principles")
@@ -476,6 +544,14 @@ def _cli(argv: list[str] | None = None) -> int:
             print(json.dumps({"valid": False, "findings": findings}, indent=2, ensure_ascii=False), file=sys.stderr)
             return 1
         print(render_markdown(doc))
+        return 0
+    if args.command == "export-planfile-draft":
+        doc = _read_json(args.path)
+        findings = validate_case(doc)
+        if findings:
+            print(json.dumps({"valid": False, "findings": findings}, indent=2, ensure_ascii=False), file=sys.stderr)
+            return 1
+        print(json.dumps(export_planfile_draft(doc), indent=2, ensure_ascii=False))
         return 0
     return 2
 

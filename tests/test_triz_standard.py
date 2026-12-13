@@ -15,6 +15,7 @@ sys.path.insert(0, str(SRC))
 
 from triz_standard import (  # noqa: E402
     SEPARATION_DIMENSIONS,
+    export_planfile_draft,
     load_matrix,
     load_parameters,
     load_principles,
@@ -160,3 +161,33 @@ def test_cli_smoke(tmp_path: Path) -> None:
     )
     assert r_bad.returncode == 1
     assert json.loads(r_bad.stdout)["valid"] is False
+
+    r_draft = subprocess.run(
+        [sys.executable, "-m", "triz_standard", "export-planfile-draft", "examples/case-04-maskservice-domains-qualification-drift.json"],
+        cwd=ROOT, env=env, capture_output=True, text=True, check=False,
+    )
+    assert r_draft.returncode == 0
+    draft_out = json.loads(r_draft.stdout)
+    assert draft_out["schema"] == "wellmanifest.triz/planfile-draft/v1"
+    assert draft_out["authority"] == "ADVISORY"
+    assert draft_out["priority"] == "high"
+    assert "triz:35-27" in draft_out["labels"]
+    assert draft_out["command"][:3] == ["planfile", "ticket", "create"]
+
+    r_draft_bad = subprocess.run(
+        [sys.executable, "-m", "triz_standard", "export-planfile-draft", str(bad_file)],
+        cwd=ROOT, env=env, capture_output=True, text=True, check=False,
+    )
+    assert r_draft_bad.returncode == 1
+
+
+def test_export_planfile_draft_fail_closed() -> None:
+    case_doc = _read_json(ROOT / "examples" / "case-04-maskservice-domains-qualification-drift.json")
+    draft = export_planfile_draft(case_doc)
+    assert draft["case_id"] == "triz-04-maskservice-domains-qualification-drift"
+    assert "--no-sync" in draft["command"]
+
+    bad = copy.deepcopy(case_doc)
+    bad["authority"] = "EXEC"
+    with pytest.raises(ValueError):
+        export_planfile_draft(bad)
