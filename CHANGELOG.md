@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.0 - 2026-12-13
+
+- Enforced `HOME vs ADOPT` boundary between normative standard and executable tooling: extracted runtime UriBus HTTP client, SQLite incident auditor, zero-LLM code context enricher (`AST/callers/re-exports`), live `systemd` advisor service (`uripot-triz-advisor.{service,timer}`), A/B harnesses, and empirical benchmark archives (`ab-20261213-*`) into [`uri-pot/triz`](../../uri-pot/triz).
+- Stripped all HTTP (`urllib`), `sqlite3`, `subprocess`, and host-specific runtime paths from `src/triz_standard.py` (`wellmanifest/triz` now remains strictly offline, pure-stdlib normative lookup, failure-bridge taxonomy, and fail-closed `case/v1` + `pilot-catalog/v1` validation).
+
 ## 0.8.0 - 2026-12-13
 
 - Added `MODULE_MONOLITH_SPLIT` (`38` total rules in `data/failure_bridge.json`), domain-grounded `_CODE_PRINCIPLE_DIRECTIVES`, and `style="lean"` support in `render_agent_brief()` / `render_rich_agent_brief()` (`--style lean` CLI flag).

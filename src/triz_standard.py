@@ -1,21 +1,14 @@
-"""Stdlib-only reference engine, validator and CLI for wellmanifest/triz."""
+"""Stdlib-only normative reference engine, validator and CLI for wellmanifest/triz."""
 from __future__ import annotations
 
 import argparse
 from collections import Counter
-from datetime import datetime, timezone
 from functools import lru_cache
-import hashlib
 import json
 from pathlib import Path
 import re
-import sqlite3
 import sys
 from typing import Any
-import urllib.error
-import urllib.parse
-import urllib.request
-import uuid
 
 PACKAGE_ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = PACKAGE_ROOT / "data"
@@ -25,10 +18,6 @@ CATALOG_SCHEMA = "wellmanifest.triz/pilot-catalog/v1"
 FAILURE_BRIDGE_SCHEMA = "wellmanifest.triz/failure-bridge/v1"
 SIGNAL_BRIDGE_RESULT_SCHEMA = "wellmanifest.triz/signal-bridge/v1"
 AUDIT_RESULT_SCHEMA = "wellmanifest.triz/signal-audit/v1"
-URIBUS_AUDIT_SCHEMA = "wellmanifest.triz/uribus-audit/v1"
-DEFAULT_URIBUS_BASE = "http://127.0.0.1:18799"
-_LOOPBACK_HOSTS = frozenset({"127.0.0.1", "::1", "localhost"})
-_TARGET_URN_RE = re.compile(r"^urn:[a-z][a-z0-9-]*:[a-z][a-z0-9-]*:[A-Za-z0-9._:-]+$")
 _PR_PREFIX_RE = re.compile(r"^pr-\d+:", re.IGNORECASE)
 CASE_ID_RE = re.compile(r"^triz-[a-z0-9-]+$")
 DOMAINS = {"textbook", "maskservice", "autonomy", "governance", "ux"}
@@ -580,96 +569,6 @@ def bridge_signal(code: str) -> dict[str, Any]:
     }
 
 
-_CODE_PRINCIPLE_DIRECTIVES: dict[int, str] = {
-    1: "Partition monolithic dispatch/stages into cohesive single-responsibility helpers or submodules.",
-    2: "Extract cohesive helper modules so unrelated parsing/IO/formatting concerns live outside the facade.",
-    3: "Give each helper/module one narrow responsibility and shallow early returns.",
-    10: "Precompute lookup tables/dispatch maps rather than branching inline repeatedly.",
-    11: "Guard invalid inputs, missing keys, and edge cases fail-closed before core mutation.",
-    13: "Invert imperative if/elif chains into declarative lookup tables or data-driven handlers.",
-    15: "Adjust module/function decomposition boundaries around natural data-flow seams.",
-    17: "Separate facade/API signatures cleanly from internal execution implementations.",
-    24: "Keep original module as a backward-compatible re-export facade for callers and monkeypatched tests.",
-    26: "Keep pure transforms side-effect free so tests exercise them cleanly.",
-    27: "Prefer pure value objects over mutable shared state between extracted helpers.",
-    28: "Replace manual flag/state plumbing with structured dataclasses or typed dictionaries.",
-    34: "Drop redundant legacy glue after safely migrating callers inside the facade.",
-    35: "Parameterize differences (tables/configs/predicates) instead of duplicating conditional blocks.",
-    38: "Batch independent pure checks uniformly without mixing concerns.",
-    40: "Compose thin cohesive submodules under one stable package entrypoint.",
-}
-
-_SEPARATION_LEAN_EN: dict[str, str] = {
-    "in_time": "Run expensive checks or slow I/O on demand rather than on every fast-path step.",
-    "in_space": "Isolate responsibilities across dedicated modules, worktrees, or layers.",
-    "upon_condition": "Switch behavior cleanly via explicit mode/dispatch conditions instead of overloaded branches.",
-    "between_whole_and_parts": "Keep the original module as a thin stable facade while moving heavy logic into small parts (submodules/helpers).",
-}
-
-
-def render_agent_brief(
-    code: str,
-    *,
-    target: str | None = None,
-    hotspots: list[str] | None = None,
-    invariants: list[str] | None = None,
-    style: str = "verbose",
-) -> str:
-    """Render a zero-LLM Most TRIZ advisory brief ('verbose' or compact English 'lean')."""
-    if style not in ("verbose", "lean"):
-        raise ValueError(f"style must be 'verbose' or 'lean', got {style!r}")
-    mapped = bridge_signal(code)
-    lookup = mapped["matrix_lookup"]
-    sep = mapped["physical_separation"]
-    imp = lookup["improving"]
-    wrs = lookup["worsening"]
-
-    if style == "lean":
-        sep_en = _SEPARATION_LEAN_EN.get(sep["dimension"], sep["name_en"])
-        lines = [
-            f"## TRIZ Guidance (`{mapped['code']}` · Authority: `ADVISORY`)",
-            f"- **Contradiction (`{lookup['key']}`):** improve `#{imp['id']} {imp['name_en']}` without worsening `#{wrs['id']} {wrs['name_en']}`.",
-            f"- **Separation (`{sep['dimension']}`):** {sep_en}",
-        ]
-        if target:
-            lines.append(f"- **Target:** `{target}`")
-        top_principles = lookup.get("principles", [])[:3]
-        if top_principles:
-            lines.append("- **Directives (patent-ranked):**")
-            for p in top_principles:
-                directive = _CODE_PRINCIPLE_DIRECTIVES.get(p["id"], p["name_en"])
-                lines.append(f"  - `#{p['id']} {p['name_en']}`: {directive}")
-        if hotspots:
-            for hs in hotspots:
-                lines.append(f"- **Hotspot:** {hs}")
-        if invariants:
-            for inv in invariants:
-                lines.append(f"- **Invariant:** {inv}")
-        return "\n".join(lines)
-
-    lines = [
-        f"## Most TRIZ Guidance (`{mapped['code']}` · Authority: `ADVISORY`)",
-        f"- **Contradiction (`{lookup['key']}`):** improve `#{imp['id']} {imp['name_en']}` without worsening `#{wrs['id']} {wrs['name_en']}`.",
-        f"- **IFR / Direction:** {mapped['summary']}",
-        f"- **Physical Separation (`{sep['dimension']}` — {sep['name_en']}):** {sep['summary_pl']}",
-    ]
-    if target:
-        lines.append(f"- **Target:** `{target}`")
-    lines.append("- **Patent-Frequency Top Principles (consider in this exact order before editing):**")
-    for p in lookup.get("principles", []):
-        lines.append(f"  - `#{p['id']} {p['name_en']}`: {p['software_pattern']}")
-    if hotspots:
-        lines.append("- **Project Reality Hotspots:**")
-        for hs in hotspots:
-            lines.append(f"  - {hs}")
-    if invariants:
-        lines.append("- **Structural Invariants:**")
-        for inv in invariants:
-            lines.append(f"  - {inv}")
-    lines.append(f"- **Recommended Autonomy Lane:** `{mapped['recommended_lane']}` (`{mapped['remediation_ref']}`)")
-    return "\n".join(lines)
-
-
 def audit_signal_stream(
     codes: list[str],
     *,
@@ -727,235 +626,6 @@ def audit_signal_stream(
     }
 
 
-def audit_autonomy_sqlite(db_path: Path) -> dict[str, Any]:
-    """Read an autonomy SQLite incidents table read-only and compute Most TRIZ signal coverage."""
-    resolved = Path(db_path).expanduser().resolve()
-    if not resolved.is_file():
-        raise FileNotFoundError(f"SQLite file not found: {resolved}")
-    codes: list[str] = []
-    states: list[str] = []
-    with sqlite3.connect(f"file:{resolved}?mode=ro", uri=True, timeout=5.0) as conn:
-        rows = conn.execute("SELECT state, observation FROM incidents").fetchall()
-    for state, obs_raw in rows:
-        states.append(str(state or "unknown"))
-        try:
-            obs = json.loads(obs_raw) if isinstance(obs_raw, str) else {}
-        except json.JSONDecodeError:
-            obs = {}
-        codes.append(str((obs or {}).get("code") or ""))
-    report = audit_signal_stream(codes, states=states)
-    report["db_path"] = str(resolved)
-    return report
-
-
-class _NoRedirect(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, req: Any, fp: Any, code: int, msg: str, headers: Any, newurl: str) -> None:  # noqa: D401
-        return None
-
-
-def _validate_loopback_base(base: str) -> str:
-    parsed = urllib.parse.urlsplit(base)
-    if parsed.scheme != "http":
-        raise ValueError(f"only loopback http:// UriBus base supported, got scheme={parsed.scheme!r}")
-    if parsed.hostname not in _LOOPBACK_HOSTS:
-        raise ValueError(f"non-loopback UriBus host rejected: {parsed.hostname!r}")
-    if parsed.username or parsed.password or parsed.query or parsed.fragment:
-        raise ValueError("UriBus base URL must not contain credentials, query, or fragment")
-    if parsed.path not in ("", "/"):
-        raise ValueError(f"UriBus base URL must not carry a sub-path: {parsed.path!r}")
-    return base.rstrip("/")
-
-
-def _http_json(
-    url: str,
-    *,
-    method: str = "GET",
-    body: dict[str, Any] | None = None,
-    headers: dict[str, str] | None = None,
-    timeout: float = 10.0,
-) -> dict[str, Any]:
-    data = None if body is None else json.dumps(body, allow_nan=False).encode("utf-8")
-    req_headers = {"Accept": "application/json"}
-    if body is not None:
-        req_headers["Content-Type"] = "application/json"
-    if headers:
-        req_headers.update(headers)
-    req = urllib.request.Request(url, data=data, headers=req_headers, method=method)
-    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect())
-    try:
-        with opener.open(req, timeout=timeout) as resp:
-            raw = resp.read(4 * 1024 * 1024)
-            obj = json.loads(raw.decode("utf-8"))
-            if not isinstance(obj, dict):
-                raise ValueError("UriBus returned non-object JSON")
-            return obj
-    except urllib.error.HTTPError as exc:
-        err_body = exc.read(4096).decode("utf-8", errors="replace").strip()
-        raise ValueError(f"UriBus HTTP {exc.code}: {err_body or exc.reason}") from exc
-
-
-def call_uribus(
-    uri: str,
-    arguments: dict[str, Any],
-    *,
-    base: str = DEFAULT_URIBUS_BASE,
-    principal: str = "service:triz",
-    roles: str = "node,ops",
-    clearance: str = "internal",
-    tenant: str = "default",
-    idempotency_key: str | None = None,
-    plan_only: bool = False,
-    timeout: float = 10.0,
-) -> dict[str, Any]:
-    """Invoke a loopback UriBus procedure with Plan->Log headers."""
-    root = _validate_loopback_base(base)
-    payload: dict[str, Any] = {
-        "uri": uri,
-        "arguments": arguments,
-        "tenant": tenant,
-        "plan_only": bool(plan_only),
-    }
-    if idempotency_key:
-        payload["idempotency_key"] = idempotency_key
-    headers = {
-        "X-Urtlog-Principal": principal,
-        "X-Urtlog-Roles": roles,
-        "X-Urtlog-Clearance": clearance,
-    }
-    return _http_json(f"{root}/v1/uribus/call", method="POST", body=payload, headers=headers, timeout=timeout)
-
-
-def fetch_uribus_status(base: str = DEFAULT_URIBUS_BASE, *, timeout: float = 5.0) -> dict[str, Any]:
-    """Read live UriBus status from /v1/uribus/status."""
-    root = _validate_loopback_base(base)
-    return _http_json(f"{root}/v1/uribus/status", method="GET", timeout=timeout)
-
-
-def query_uribus_circuit_breaker(
-    target_urn: str,
-    *,
-    base: str = DEFAULT_URIBUS_BASE,
-    timeout: float = 5.0,
-) -> dict[str, Any]:
-    """Query UriBus circuit-breaker status gracefully (returns available=False if unreachable)."""
-    try:
-        resp = call_uribus(
-            "proc://uribus/eval/circuit-breaker",
-            {"target_urn": target_urn},
-            base=base,
-            timeout=timeout,
-        )
-        res = resp.get("result") if isinstance(resp.get("result"), dict) else resp
-        return {"available": True, "target_urn": target_urn, **res}
-    except (OSError, ValueError, urllib.error.URLError) as exc:
-        return {"available": False, "target_urn": target_urn, "error": str(exc)}
-
-
-def audit_uribus_blockers(
-    *,
-    base: str = DEFAULT_URIBUS_BASE,
-    timeout: float = 10.0,
-) -> dict[str, Any]:
-    """Query live UriBus blockers + metrics and map failure classes & reason codes through Most TRIZ."""
-    status_obj = fetch_uribus_status(base=base, timeout=timeout)
-    blockers_resp = call_uribus("proc://uribus/eval/blockers", {}, base=base, timeout=timeout)
-    metrics_resp = call_uribus("proc://uribus/metrics/plan-to-log", {}, base=base, timeout=timeout)
-
-    blk = blockers_resp.get("result") if isinstance(blockers_resp.get("result"), dict) else blockers_resp
-    met = metrics_resp.get("result") if isinstance(metrics_resp.get("result"), dict) else metrics_resp
-
-    fc_codes: list[str] = []
-    for item in blk.get("by_failure_class") or []:
-        fc = str(item.get("failure_class") or "")
-        cnt = int(item.get("count") or 0)
-        fc_codes.extend([fc] * cnt)
-
-    reason_codes: list[str] = []
-    for item in blk.get("by_unclassified_reason_code") or []:
-        rc = str(item.get("reason_code") or "")
-        cnt = int(item.get("count") or 0)
-        reason_codes.extend([rc] * cnt)
-
-    fc_audit = audit_signal_stream(fc_codes)
-    rc_audit = audit_signal_stream(reason_codes)
-
-    return {
-        "schema": URIBUS_AUDIT_SCHEMA,
-        "authority": "ADVISORY",
-        "base": _validate_loopback_base(base),
-        "handlers_count": len(status_obj.get("handlers") or []),
-        "window_seconds": blk.get("window_seconds"),
-        "total_failed": blk.get("total_failed"),
-        "plan_to_log": {
-            "plans_total": met.get("plans_total"),
-            "conversion_rate": met.get("conversion_rate"),
-            "success_rate": met.get("success_rate"),
-            "median_plan_to_log_ms": met.get("median_plan_to_log_ms"),
-            "p95_plan_to_log_ms": met.get("p95_plan_to_log_ms"),
-        },
-        "by_repository": blk.get("by_repository") or [],
-        "failure_class_audit": fc_audit,
-        "reason_code_audit": rc_audit,
-    }
-
-
-def publish_uribus_eval(
-    signal_code: str,
-    *,
-    target_urn: str,
-    repository: str,
-    outcome: str = "succeeded",
-    detail: str = "",
-    duration_ms: float = 0.0,
-    progress_delta: int = 0,
-    state_clean: bool = True,
-    failure_class: str | None = None,
-    plan_only: bool = True,
-    base: str = DEFAULT_URIBUS_BASE,
-    timeout: float = 10.0,
-) -> dict[str, Any]:
-    """Publish an advisory evaluation/TRIZ mapping record to UriBus proc://uribus/eval/record."""
-    if not _TARGET_URN_RE.match(target_urn):
-        raise ValueError(f"invalid target_urn: {target_urn!r}")
-    mapped = bridge_signal(signal_code)
-    triz_tag = (
-        f"TRIZ[{mapped['code']} matrix={mapped['matrix_lookup']['key']} "
-        f"sep={mapped['physical_separation']['dimension']} lane={mapped['recommended_lane']}]"
-    )
-    full_detail = f"{triz_tag} {detail}".strip()
-    bucket = int(datetime.now(timezone.utc).timestamp() // 60)
-    digest = hashlib.sha256(f"{mapped['code']}|{target_urn}|{repository}|{outcome}|{full_detail}".encode("utf-8")).hexdigest()[:24]
-    args: dict[str, Any] = {
-        "subject_event_id": f"triz-{uuid.uuid4().hex[:16]}",
-        "target_urn": target_urn,
-        "outcome": outcome,
-        "executor": "service:triz-advisory",
-        "duration_ms": float(duration_ms),
-        "progress_delta": int(progress_delta),
-        "state_clean": bool(state_clean),
-        "reason_code": mapped["code"],
-        "detail": full_detail[:500],
-        "repository": repository,
-    }
-    if failure_class:
-        args["failure_class"] = failure_class
-    resp = call_uribus(
-        "proc://uribus/eval/record",
-        args,
-        base=base,
-        idempotency_key=f"triz:w60-{bucket}:{digest}",
-        plan_only=plan_only,
-        timeout=timeout,
-    )
-    return {
-        "authority": "ADVISORY",
-        "plan_only": bool(plan_only),
-        "signal_code": mapped["code"],
-        "matrix_key": mapped["matrix_lookup"]["key"],
-        "uribus": resp,
-    }
-
-
 def _cli(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="WellManifest TRIZ Most TRIZ validator and lookup CLI")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -987,43 +657,6 @@ def _cli(argv: list[str] | None = None) -> int:
 
     p_lsig = sub.add_parser("list-signals", help="List failure bridge signal mappings")
     p_lsig.add_argument("--category", choices=("nolimits", "autonomy", "maskservice"), default=None)
-
-    p_brief = sub.add_parser("render-brief", help="Render a compact Most TRIZ advisory brief for autonomous agents")
-    p_brief.add_argument("--code", required=True, help="Signal or alias code (e.g., CODE_COMPLEXITY_OVER_LIMIT)")
-    p_brief.add_argument("--target", default=None, help="Optional file/function target label")
-    p_brief.add_argument("--hotspot", action="append", default=[], help="Optional AST/telemetry hotspot line")
-    p_brief.add_argument("--invariant", action="append", default=[], help="Optional structural invariant line")
-    p_brief.add_argument("--style", choices=("verbose", "lean"), default="verbose", help="Prompt brief style")
-
-    p_audit = sub.add_parser("audit-sqlite", help="Audit autonomy SQLite incidents coverage against failure_bridge.json")
-    p_audit.add_argument("path", type=Path, help="Path to autonomy.sqlite")
-
-    p_uaudit = sub.add_parser("audit-uribus", help="Audit live UriBus blockers and plan-to-log metrics via Most TRIZ")
-    p_uaudit.add_argument("--base", default=DEFAULT_URIBUS_BASE, help="Loopback UriBus base URL")
-
-    p_upub = sub.add_parser("publish-uribus", help="Publish an advisory TRIZ eval event to UriBus proc://uribus/eval/record")
-    p_upub.add_argument("--code", required=True, help="Signal or alias code")
-    p_upub.add_argument("--target-urn", required=True, help="Target URN (e.g., urn:triz:host:nvidia)")
-    p_upub.add_argument("--repository", required=True, help="Repository owner/name")
-    p_upub.add_argument("--outcome", choices=("succeeded", "failed", "blocked", "canceled"), default="succeeded")
-    p_upub.add_argument("--detail", default="", help="Detail summary")
-    p_upub.add_argument("--failure-class", default=None)
-    p_upub.add_argument("--live", action="store_true", help="Write log event instead of plan_only=True")
-    p_upub.add_argument("--base", default=DEFAULT_URIBUS_BASE)
-
-    p_ctx = sub.add_parser("enrich-context", help="Build zero-LLM TRIZ + ecosystem + UriBus context brief")
-    p_ctx.add_argument("--repo", type=Path, required=True, help="Target repository path")
-    p_ctx.add_argument("--file", required=True, help="Relative Python file path inside --repo")
-    p_ctx.add_argument("--function", required=True, help="Target function name")
-    p_ctx.add_argument("--code", default="CODE_COMPLEXITY_OVER_LIMIT", help="TRIZ signal code")
-    p_ctx.add_argument("--no-uribus", action="store_true", help="Skip live UriBus telemetry lookup")
-    p_ctx.add_argument("--force-triz", action="store_true", help="Force full TRIZ brief regardless of CC threshold")
-    p_ctx.add_argument("--style", choices=("verbose", "lean"), default="verbose", help="Prompt brief style")
-
-    p_ready = sub.add_parser("audit-autonomy-readiness", help="Measure 6-stage operational readiness for autonomous execution")
-    p_ready.add_argument("--uribus-base", default=DEFAULT_URIBUS_BASE, help="Loopback UriBus base URL")
-    p_ready.add_argument("--no-uribus", action="store_true", help="Skip live UriBus HTTP check")
-    p_ready.add_argument("--no-systemd", action="store_true", help="Skip systemctl --user probe")
 
     args = parser.parse_args(argv)
 
@@ -1090,83 +723,6 @@ def _cli(argv: list[str] | None = None) -> int:
         return 0
     if args.command == "list-signals":
         print(json.dumps(list_signals(args.category), indent=2, ensure_ascii=False))
-        return 0
-    if args.command == "render-brief":
-        try:
-            print(
-                render_agent_brief(
-                    args.code,
-                    target=args.target,
-                    hotspots=args.hotspot or None,
-                    invariants=args.invariant or None,
-                    style=args.style,
-                )
-            )
-        except ValueError as exc:
-            print(json.dumps({"ok": False, "error": str(exc)}, indent=2, ensure_ascii=False), file=sys.stderr)
-            return 1
-        return 0
-    if args.command == "audit-sqlite":
-        try:
-            report = audit_autonomy_sqlite(args.path)
-        except (FileNotFoundError, sqlite3.Error, ValueError) as exc:
-            print(json.dumps({"ok": False, "error": str(exc)}, indent=2, ensure_ascii=False), file=sys.stderr)
-            return 1
-        print(json.dumps(report, indent=2, ensure_ascii=False))
-        return 0
-    if args.command == "audit-uribus":
-        try:
-            report = audit_uribus_blockers(base=args.base)
-        except (OSError, ValueError, urllib.error.URLError) as exc:
-            print(json.dumps({"ok": False, "error": str(exc)}, indent=2, ensure_ascii=False), file=sys.stderr)
-            return 1
-        print(json.dumps(report, indent=2, ensure_ascii=False))
-        return 0
-    if args.command == "publish-uribus":
-        try:
-            res = publish_uribus_eval(
-                args.code,
-                target_urn=args.target_urn,
-                repository=args.repository,
-                outcome=args.outcome,
-                detail=args.detail,
-                failure_class=args.failure_class,
-                plan_only=not args.live,
-                base=args.base,
-            )
-        except (OSError, ValueError, urllib.error.URLError) as exc:
-            print(json.dumps({"ok": False, "error": str(exc)}, indent=2, ensure_ascii=False), file=sys.stderr)
-            return 1
-        print(json.dumps(res, indent=2, ensure_ascii=False))
-        return 0
-    if args.command == "enrich-context":
-        import triz_context
-
-        try:
-            ctx = triz_context.collect_code_context(
-                args.repo,
-                args.file,
-                args.function,
-                include_uribus=not args.no_uribus,
-            )
-            print(triz_context.render_rich_agent_brief(args.code, ctx, force_triz=args.force_triz, style=args.style))
-        except (FileNotFoundError, OSError, SyntaxError, ValueError) as exc:
-            print(json.dumps({"ok": False, "error": str(exc)}, indent=2, ensure_ascii=False), file=sys.stderr)
-            return 1
-        return 0
-    if args.command == "audit-autonomy-readiness":
-        import triz_context
-
-        try:
-            report = triz_context.audit_autonomy_readiness(
-                uribus_base=args.uribus_base,
-                include_uribus=not args.no_uribus,
-                check_systemd=not args.no_systemd,
-            )
-        except (OSError, ValueError) as exc:
-            print(json.dumps({"ok": False, "error": str(exc)}, indent=2, ensure_ascii=False), file=sys.stderr)
-            return 1
-        print(json.dumps(report, indent=2, ensure_ascii=False))
         return 0
     return 2
 

@@ -1,14 +1,15 @@
 # wellmanifest/triz
 
-**Normatywny standard i silnik „Mostu TRIZ” (Teoria Rozwiązywania Innowacyjnych Zadań) dla ekosystemu `wellmanifest/*`, projektów sprzętowo-programowych `maskservice/*` oraz pętli autonomicznych.**
+**Normatywny standard „Mostu TRIZ” (Teoria Rozwiązywania Innowacyjnych Zadań) dla ekosystemu `wellmanifest/*`, projektów sprzętowo-programowych `maskservice/*` oraz pętli autonomicznych.**
 
-Status: `0.8.0` · Authority: **`ADVISORY`** (TRIZ systematyzuje i ukierunkowuje analizę sprzeczności; nigdy nie nadaje uprawnień wykonania ani merge'u).
+Status: `0.9.0` · Authority: **`ADVISORY`** (TRIZ systematyzuje i ukierunkowuje analizę sprzeczności; nigdy nie nadaje uprawnień wykonania, lease ani merge'u).
 
 ## HOME vs ADOPT (macierz granic)
 
 | Zakres | HOME | Uwagi |
 | --- | --- | --- |
-| **39 parametrów inżynierskich, 40 zasad wynalazczych, Macierz Sprzeczności (kolejność patentowa), 4 reguły rozdzielenia fizycznego i walidator `wellmanifest.triz/case/v1`** | **ten pakiet** | Bez zależności zewnętrznych (`stdlib only`), fail-closed |
+| **39 parametrów inżynierskich, 40 zasad wynalazczych, Macierz Sprzeczności (kolejność patentowa), 4 reguły rozdzielenia fizycznego, `failure_bridge.json`, schematy i walidator `wellmanifest.triz/case/v1`** | **ten pakiet (`wellmanifest/triz`)** | Czysty standard offline (`stdlib only`), zero HTTP/SQLite/subprocess/`systemd`, fail-closed |
+| **Biblioteka wykonawcza (`uripot_triz`), klient loopback UriBus, wzbogacacz kontekstu (`AST/callers/re-exports/UriBus`), usługa `systemd` (`uripot-triz-advisor`) i benchmarki A/B** | [`uri-pot/triz`](../../uri-pot/triz) | Konsumuje `wellmanifest/triz` jako SSOT bez duplikacji `data/*.json` i `schemas/*.json` |
 | Remediations środowiskowe (ENOSPC, dependency drift, CI lock) | `wellmanifest/nolimits` | TRIZ pomaga przeprojektować architekturę, `nolimits` klasyfikuje limit |
 | Planfile / tickety i izolacja worktree | `wellmanifest/new-project`, `wellmanifest/worktrees` | Karta `triz-case` może linkować do ticketa Planfile, nie zastępuje lease'a |
 | Zgody człowieka i wykonywanie operacji uprzywilejowanych | `tellmesh`, `cotutorial`, `wellmanifest/authority-lifecycle` | Rozwiązanie TRIZ wymagające uprawnień przechodzi przez CoTutorial + TellMesh |
@@ -31,7 +32,7 @@ Bo Altshuller uporządkował zasady według **częstości występowania w patent
 
 ---
 
-## Szybki start CLI (`stdlib only`)
+## Szybki start CLI (`stdlib only`, wyłącznie offline)
 
 ```bash
 cd /home/tom/github/wellmanifest/triz
@@ -54,15 +55,6 @@ PYTHONPATH=src python3 -m triz_standard export-planfile-draft examples/case-04-m
 # 6. Mostowanie limitu NoLimits / sygnału UriBus / objawu Maskservice na Most TRIZ
 PYTHONPATH=src python3 -m triz_standard bridge-signal --code LIM-WORKTREE-004
 PYTHONPATH=src python3 -m triz_standard list-signals --category nolimits
-
-# 7. Zwięzły brief Mostu TRIZ dla agenta kodującego + audyt żywej bazy SQLite autonomii
-PYTHONPATH=src python3 -m triz_standard render-brief --code CODE_COMPLEXITY_OVER_LIMIT --target scripts/check_stacknet_addressing.py::audit
-PYTHONPATH=src python3 -m triz_standard audit-sqlite ~/.local/state/subactor/willman-observation-autonomy/controller/autonomy.sqlite
-
-# 8. Integracja UriBus + kontekst wielonarzędziowy (`lean`/`verbose`) + audyt 6-etapowej gotowości autonomii
-PYTHONPATH=src python3 -m triz_standard audit-uribus
-PYTHONPATH=src python3 -m triz_standard enrich-context --repo /home/tom/github/semcod/fixos --file fixos/diagnostics/service_cleanup.py --function build_safe_age_actions --style lean
-PYTHONPATH=src python3 -m triz_standard audit-autonomy-readiness
 ```
 
 ---
@@ -84,17 +76,11 @@ PYTHONPATH=src python3 -m triz_standard audit-autonomy-readiness
 
 ---
 
-## Dokumentacja (`wellmanifest/docs`)
+## Dokumentacja normatywna (`wellmanifest/docs`)
 
 - [Indeks dokumentacji](docs/README.md)
 - [Specyfikacja normatywna (`SPEC.md`)](docs/information/SPEC.md)
 - [Przewodnik wdrożeniowy (`ADOPTION_GUIDE.md`)](docs/information/ADOPTION_GUIDE.md)
 - [Analiza pilotażowa `maskservice/*` i autonomii (`pilot-maskservice-and-autonomy.md`)](docs/analysis/pilot-maskservice-and-autonomy.md)
-- [Wpływ praktyczny na autonomię i wyniki A/B (`autonomy-impact-20261213.md`)](docs/analysis/autonomy-impact-20261213.md)
-- [Integracja UriBus, `triz_context` i benchmark 5 repo (`ecosystem-uribus-impact-20261213.md`)](docs/analysis/ecosystem-uribus-impact-20261213.md)
-- [Gotowość do pracy autonomicznej + stress-benchmark 10 zadań (`autonomy-readiness-and-stress10-20261213.md`)](docs/analysis/autonomy-readiness-and-stress10-20261213.md)
-- [Pilotaż 3 monolitów (`3×3`), analiza bez/z TRIZ i pętla doradcza (`monolith3-and-baseline-critique-20261213.md`)](docs/analysis/monolith3-and-baseline-critique-20261213.md)
-- [Benchmark A/B 3-ramienny na `c2004` i `koru` (`ab-20261213-triz-autonomy/REPORT.md`)](docs/analysis/ab-20261213-triz-autonomy/REPORT.md)
-- [Benchmark A/B międzyekosystemowy na 5 repo (`ab-20261213-ecosystem/REPORT.md`)](docs/analysis/ab-20261213-ecosystem/REPORT.md)
-- [Stress-benchmark 10 zadań `CC=22..101` (`ab-20261213-stress10/REPORT.md`)](docs/analysis/ab-20261213-stress10/REPORT.md)
-- [Pilotaż 3 monolitów `1229–2417 LOC` (`ab-20261213-monolith3/REPORT.md`)](docs/analysis/ab-20261213-monolith3/REPORT.md)
+
+> Biblioteka wykonawcza `uripot_triz`, klient UriBus, wzbogacacz kontekstu, usługa `systemd` (`uripot-triz-advisor`) oraz raporty i archiwa benchmarków A/B znajdują się w [`uri-pot/triz`](../../uri-pot/triz/docs/README.md).

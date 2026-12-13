@@ -4,7 +4,6 @@ from __future__ import annotations
 import copy
 import json
 from pathlib import Path
-import sqlite3
 import subprocess
 import sys
 
@@ -14,13 +13,10 @@ ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "src"
 sys.path.insert(0, str(SRC))
 
-import triz_context  # noqa: E402
 from triz_standard import (  # noqa: E402
     SEPARATION_DIMENSIONS,
-    audit_autonomy_sqlite,
     audit_signal_stream,
     bridge_signal,
-    call_uribus,
     export_planfile_draft,
     list_signals,
     load_failure_bridge,
@@ -29,7 +25,6 @@ from triz_standard import (  # noqa: E402
     load_principles,
     lookup_contradiction,
     recommend_separation,
-    render_agent_brief,
     render_markdown,
     validate_case,
     validate_catalog,
@@ -144,84 +139,10 @@ def test_failure_bridge_and_signal_lookup() -> None:
         bridge_signal("UNKNOWN_SIGNAL_CODE")
 
 
-def test_uribus_loopback_validation_and_triz_context(tmp_path: Path) -> None:
-    with pytest.raises(ValueError, match="non-loopback"):
-        call_uribus("proc://uribus/eval/blockers", {}, base="http://example.com")
-    with pytest.raises(ValueError, match="scheme"):
-        call_uribus("proc://uribus/eval/blockers", {}, base="https://127.0.0.1:18799")
-
-    assert triz_context.select_guidance_mode(18, 0, "code_refactor") == "facts_only"
-    assert triz_context.select_guidance_mode(25, 0, "code_refactor") == "triz_rich_context"
-    assert triz_context.select_guidance_mode(18, 1, "code_refactor") == "triz_rich_context"
-    assert triz_context.select_guidance_mode(10, 0, "autonomy") == "triz_rich_context"
-
-    ctx = triz_context.collect_code_context(
-        ROOT,
-        "src/triz_standard.py",
-        "render_agent_brief",
-        include_uribus=False,
-    )
-    assert ctx["schema"] == "wellmanifest.triz/rich-context/v1"
-    assert "triz_context.py" in str(ctx["references"]["external_callers"])
-    assert any("test_triz_standard.py" in t for t in ctx["references"]["direct_symbol_tests"])
-    assert "bridge_signal" in ctx["imported_symbols"]
-
-    rich_full = triz_context.render_rich_agent_brief("MODULE_MONOLITH_SPLIT", ctx, force_triz=True, style="verbose")
-    rich_lean = triz_context.render_rich_agent_brief("MODULE_MONOLITH_SPLIT", ctx, force_triz=True, style="lean")
-    assert "Most TRIZ Guidance" in rich_full
-    assert "Ecosystem & Execution Context" in rich_full
-    assert "TRIZ Guidance (`MODULE_MONOLITH_SPLIT`" in rich_lean
-    assert "Re-export / Monkeypatch Contract" in rich_lean
-    assert len(rich_lean) < len(rich_full)
-
-    ctx_small = copy.deepcopy(ctx)
-    ctx_small["ast"]["target"]["complexity_ast"] = 18
-    facts_only = triz_context.render_rich_agent_brief("CODE_COMPLEXITY_OVER_LIMIT", ctx_small, force_triz=False)
-    assert "Mode: `facts_only`" in facts_only
-    assert "Most TRIZ Guidance" not in facts_only
-
-    # Readiness auditor with synthetic paths (no live network/systemd required)
-    syn_db = tmp_path / "syn_autonomy.sqlite"
-    with sqlite3.connect(syn_db) as conn:
-        conn.execute("CREATE TABLE incidents (key TEXT PRIMARY KEY, observation TEXT NOT NULL, state TEXT NOT NULL)")
-        conn.execute(
-            "INSERT INTO incidents VALUES (?, ?, ?)",
-            ("s1", json.dumps({"code": "WMX-WINDOW-LOAD-FAILED"}), "awaiting_rule"),
-        )
-    syn_ar = tmp_path / "auto_resume.json"
-    syn_ar.write_text(json.dumps({"completed": {"dec_1": {"ok": True}}, "failed_attempts": {}}), encoding="utf-8")
-    syn_def = tmp_path / "deferrals.json"
-    syn_def.write_text(json.dumps({"count": 5, "ticket_ids": ["PLF-1"]}), encoding="utf-8")
-    readiness = triz_context.audit_autonomy_readiness(
-        sqlite_path=syn_db,
-        auto_resume_state=syn_ar,
-        deferrals_path=syn_def,
-        wellman_registry=tmp_path / "missing_reg.py",
-        uribus_trigger_path=tmp_path / "missing_trigger.py",
-        include_uribus=False,
-        check_systemd=False,
-    )
-    assert readiness["schema"] == "wellmanifest.triz/autonomy-readiness/v1"
-    assert readiness["authority"] == "ADVISORY"
-    assert readiness["stages"]["stage_1_signal_detection"] == "AUTONOMOUS"
-    assert readiness["stages"]["stage_2_context_enrichment"] == "AUTONOMOUS"
-    assert readiness["stages"]["stage_5_privileged_ops_tellmesh"] == "SEMI_AUTONOMOUS"
-    assert "willman_awaiting_rule_backlog:1" in readiness["remaining_gaps"]
-    assert "coding_agent_project_path_deferrals:5" in readiness["remaining_gaps"]
-
-
-def test_render_agent_brief_and_signal_audit(tmp_path: Path) -> None:
-    brief = render_agent_brief(
-        "CODE_COMPLEXITY_OVER_LIMIT",
-        target="scripts/check_stacknet_addressing.py::audit",
-        hotspots=["audit L144-L250: CC=40"],
-        invariants=["Keep every new helper <= 15"],
-    )
-    assert "Most TRIZ Guidance (`CODE_COMPLEXITY_OVER_LIMIT` · Authority: `ADVISORY`)" in brief
-    assert "Contradiction (`34:36`)" in brief
-    assert "`#35 Parameter changes`" in brief
-    assert "audit L144-L250: CC=40" in brief
-    assert "Keep every new helper <= 15" in brief
+def test_signal_stream_audit_and_pure_stdlib_normative_boundary() -> None:
+    src_text = (SRC / "triz_standard.py").read_text(encoding="utf-8")
+    for forbidden in ("import urllib", "import sqlite3", "import subprocess", "triz_context"):
+        assert forbidden not in src_text
 
     stream_audit = audit_signal_stream(
         ["FIXOS-DISK", "WMX-WINDOW-LOAD-FAILED", "UNKNOWN_X"],
@@ -234,26 +155,6 @@ def test_render_agent_brief_and_signal_audit(tmp_path: Path) -> None:
     assert stream_audit["coverage_pct"] == 66.67
     assert stream_audit["unmapped_codes"] == {"UNKNOWN_X": 1}
     assert stream_audit["by_canonical_code"]["LIM-STORAGE-001"] == 1
-
-    db_path = tmp_path / "autonomy.sqlite"
-    with sqlite3.connect(db_path) as conn:
-        conn.execute("CREATE TABLE incidents (key TEXT PRIMARY KEY, observation TEXT NOT NULL, state TEXT NOT NULL)")
-        conn.execute(
-            "INSERT INTO incidents VALUES (?, ?, ?)",
-            ("k1", json.dumps({"code": "FIXOS-CPU", "source": "fixos"}), "awaiting_rule"),
-        )
-        conn.execute(
-            "INSERT INTO incidents VALUES (?, ?, ?)",
-            ("k2", json.dumps({"code": "WMX-WINDOW-LOAD-FAILED", "source": "willmux"}), "pending"),
-        )
-    db_audit = audit_autonomy_sqlite(db_path)
-    assert db_audit["total"] == 2
-    assert db_audit["mapped_count"] == 2
-    assert db_audit["coverage_pct"] == 100.0
-    assert db_audit["by_lane"] == {"deterministic_repair": 1, "code_repair": 1}
-
-    with pytest.raises(FileNotFoundError):
-        audit_autonomy_sqlite(tmp_path / "missing.sqlite")
 
 
 def test_fail_closed_negative_rules() -> None:
@@ -366,54 +267,6 @@ def test_cli_smoke(tmp_path: Path) -> None:
     )
     assert r_lsig.returncode == 0
     assert len(json.loads(r_lsig.stdout)) == 10
-
-    r_brief = subprocess.run(
-        [
-            sys.executable, "-m", "triz_standard", "render-brief",
-            "--code", "CC_OVER_LIMIT", "--target", "foo.py::bar", "--hotspot", "bar L10: CC=22",
-        ],
-        cwd=ROOT, env=env, capture_output=True, text=True, check=False,
-    )
-    assert r_brief.returncode == 0
-    assert "CODE_COMPLEXITY_OVER_LIMIT" in r_brief.stdout
-    assert "bar L10: CC=22" in r_brief.stdout
-
-    cli_db = tmp_path / "cli_autonomy.sqlite"
-    with sqlite3.connect(cli_db) as conn:
-        conn.execute("CREATE TABLE incidents (key TEXT PRIMARY KEY, observation TEXT NOT NULL, state TEXT NOT NULL)")
-        conn.execute(
-            "INSERT INTO incidents VALUES (?, ?, ?)",
-            ("c1", json.dumps({"code": "LEASE-EXPIRED"}), "awaiting_rule"),
-        )
-    r_audit = subprocess.run(
-        [sys.executable, "-m", "triz_standard", "audit-sqlite", str(cli_db)],
-        cwd=ROOT, env=env, capture_output=True, text=True, check=False,
-    )
-    assert r_audit.returncode == 0
-    audit_out = json.loads(r_audit.stdout)
-    assert audit_out["coverage_pct"] == 100.0
-    assert audit_out["by_canonical_code"] == {"LEASE_EXPIRED_FLOOD": 1}
-
-    r_enrich = subprocess.run(
-        [
-            sys.executable, "-m", "triz_standard", "enrich-context",
-            "--repo", str(ROOT), "--file", "src/triz_standard.py",
-            "--function", "bridge_signal", "--no-uribus", "--force-triz", "--style", "lean",
-        ],
-        cwd=ROOT, env=env, capture_output=True, text=True, check=False,
-    )
-    assert r_enrich.returncode == 0
-    assert "TRIZ Guidance" in r_enrich.stdout
-    assert "Re-export / Monkeypatch Contract" in r_enrich.stdout
-
-    r_ready = subprocess.run(
-        [sys.executable, "-m", "triz_standard", "audit-autonomy-readiness", "--no-uribus", "--no-systemd"],
-        cwd=ROOT, env=env, capture_output=True, text=True, check=False,
-    )
-    assert r_ready.returncode == 0
-    ready_out = json.loads(r_ready.stdout)
-    assert ready_out["schema"] == "wellmanifest.triz/autonomy-readiness/v1"
-    assert ready_out["authority"] == "ADVISORY"
 
     r_draft_bad = subprocess.run(
         [sys.executable, "-m", "triz_standard", "export-planfile-draft", str(bad_file)],
