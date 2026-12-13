@@ -1,0 +1,88 @@
+{
+  "schema": "wellmanifest.triz/case/v1",
+  "id": "triz-01-maskservice-stacknet-ui-latency",
+  "title": "Maskservice StackNet: szybkość UI/OQL i ADC bez utraty niezawodności I2C/SPI2",
+  "domain": "maskservice",
+  "repository": "maskservice/stacknet",
+  "ticket": "ticket-28800 / ticket-28801 / ticket-28802",
+  "authority": "ADVISORY",
+  "specific_problem": "Cykliczne odrysowanie LVGL na SPI2 (10 Hz), brak prealokacji buforów OQL/WS, powolne formatowanie JSON ADC oraz niespójne retry I2C powodowały opóźnienia na gorącej ścieżce i przeciążenie magistrali w StackNet.",
+  "contradiction": {
+    "type": "hybrid",
+    "statement": "Zwiększenie szybkości pętli sterowania i odświeżania (#9 Prędkość) przez agresywne odpytywanie i dynamiczne alokacje pogarsza niezawodność (#27) magistrall I2C/SPI2 oraz stabilność pamięci.",
+    "improving_parameter": 9,
+    "worsening_parameter": 27,
+    "physical_opposition": "UI i telemetria muszą reagować natychmiast na zmiany stanu, ale magistrala I2C/SPI2 musi pozostawać spokojna bez stałego ruchu 10 Hz.",
+    "physical_separation": "in_time"
+  },
+  "ifr": "Magistrala I2C/SPI2 przenosi wyłącznie rzeczywiste zmiany stanu i skonsolidowane paczki, dostarczając szybkie odpowiedzi OQL/ADC bez zrywania połączeń i zbędnych alokacji.",
+  "resources": [
+    "Flagi zmian (dirty flags) w main/touch_ui.c",
+    "Statyczne bufory prealokowane OQL/WebSocket",
+    "Dedykowany bufor formatowania ADC (main/pahub_adc_json.c)",
+    "Flaga kompilatora -O2 na ścieżce krytycznej"
+  ],
+  "matrix_lookup": {
+    "found_in_matrix": true,
+    "principles": [11, 35, 27, 28],
+    "notes": "Komórka macierzy Altshullera 9:27 -> [11, 35, 27, 28], wsparta rozdzieleniem w czasie (#19, #10)."
+  },
+  "principle_evaluations": [
+    {
+      "principle_id": 11,
+      "disposition": "applied",
+      "rationale": "Wprowadzono I2C backoff (ticket-28802) jako wcześniejszą poduszkę bezpieczeństwa chroniącą magistralę przed kaskadą retry."
+    },
+    {
+      "principle_id": 35,
+      "disposition": "applied",
+      "rationale": "Zmieniono parametry pracy: włączono optymalizację -O2 i szybki formatter ADC JSON (main/pahub_adc_json.c) zamiast ogólnego serializera."
+    },
+    {
+      "principle_id": 27,
+      "disposition": "adapted",
+      "rationale": "Zastosowano krótkotrwałe spakowane (coalesced) paczki logów zamiast utrzymywania długich otwartych strumieni zapisu, ograniczając narzut I/O."
+    },
+    {
+      "principle_id": 28,
+      "disposition": "rejected",
+      "rationale": "Nie zmieniano fizycznego medium transmisji (SPI2/I2C pozostają sprzętowo stałe na płycie StackNet)."
+    },
+    {
+      "principle_id": 19,
+      "disposition": "applied",
+      "rationale": "Wyeliminowano stałe odrysowanie 10 Hz LVGL SPI2 na rzecz odświeżania warunkowego przy zmianie danych (ticket-28800)."
+    },
+    {
+      "principle_id": 10,
+      "disposition": "applied",
+      "rationale": "Wprowadzono prealokację M122/WS/OQL oraz ponowne użycie snapshotu DRI0050 (ticket-28801)."
+    }
+  ],
+  "selected_solution": {
+    "summary": "Eliminacja ślepych redrawów 10 Hz LVGL, włączenie -O2, prealokacja buforów OQL/WS, szybki formatter ADC JSON i backoff I2C.",
+    "applied_principles": [11, 35, 27, 19, 10],
+    "artifacts": [
+      "maskservice/stacknet:main/touch_ui.c",
+      "maskservice/stacknet:main/oql_command_exec.c",
+      "maskservice/stacknet:main/pahub_adc_json.c",
+      "maskservice/stacknet:main/dual_m122.c"
+    ]
+  },
+  "verification": {
+    "commands": [
+      "git -C /home/tom/github/maskservice/stacknet log --oneline -n 3"
+    ],
+    "metrics": {
+      "merged_commits": ["56cc2f7", "2f18db7", "57c50ec"],
+      "merged_prs": [273, 274, 275]
+    },
+    "evidence_refs": [
+      "maskservice/stacknet PR #273 (ticket-28800, 56cc2f7)",
+      "maskservice/stacknet PR #274 (ticket-28801, 2f18db7)",
+      "maskservice/stacknet PR #275 (ticket-28802, 57c50ec)"
+    ],
+    "grants_authority": false
+  },
+  "status": "verified"
+}

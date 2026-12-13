@@ -1,0 +1,202 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://wellmanifest.com/schemas/triz-case.schema.json",
+  "title": "WellManifest TRIZ Case Record (Most TRIZ)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "id",
+    "title",
+    "domain",
+    "repository",
+    "authority",
+    "specific_problem",
+    "contradiction",
+    "ifr",
+    "resources",
+    "matrix_lookup",
+    "principle_evaluations",
+    "selected_solution",
+    "verification",
+    "status"
+  ],
+  "properties": {
+    "schema": {
+      "const": "wellmanifest.triz/case/v1"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^triz-[a-z0-9-]+$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 3
+    },
+    "domain": {
+      "type": "string",
+      "enum": ["textbook", "maskservice", "autonomy", "governance", "ux"]
+    },
+    "repository": {
+      "type": "string",
+      "minLength": 1
+    },
+    "ticket": {
+      "type": ["string", "null"]
+    },
+    "authority": {
+      "const": "ADVISORY"
+    },
+    "specific_problem": {
+      "type": "string",
+      "minLength": 10
+    },
+    "contradiction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "statement", "improving_parameter", "worsening_parameter"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["technical", "physical", "hybrid"]
+        },
+        "statement": {
+          "type": "string",
+          "minLength": 10
+        },
+        "improving_parameter": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 39
+        },
+        "worsening_parameter": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 39
+        },
+        "physical_opposition": {
+          "type": ["string", "null"]
+        },
+        "physical_separation": {
+          "type": ["string", "null"],
+          "enum": ["in_time", "in_space", "upon_condition", "between_whole_and_parts", null]
+        }
+      }
+    },
+    "ifr": {
+      "type": "string",
+      "minLength": 10
+    },
+    "resources": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 2
+      }
+    },
+    "matrix_lookup": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["found_in_matrix", "principles"],
+      "properties": {
+        "found_in_matrix": {
+          "type": "boolean"
+        },
+        "principles": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 40
+          }
+        },
+        "notes": {
+          "type": ["string", "null"]
+        }
+      }
+    },
+    "principle_evaluations": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["principle_id", "disposition", "rationale"],
+        "properties": {
+          "principle_id": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 40
+          },
+          "disposition": {
+            "type": "string",
+            "enum": ["applied", "adapted", "rejected"]
+          },
+          "rationale": {
+            "type": "string",
+            "minLength": 5
+          }
+        }
+      }
+    },
+    "selected_solution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["summary", "applied_principles", "artifacts"],
+      "properties": {
+        "summary": {
+          "type": "string",
+          "minLength": 10
+        },
+        "applied_principles": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 40
+          }
+        },
+        "artifacts": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "verification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["commands", "metrics", "grants_authority"],
+      "properties": {
+        "commands": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "metrics": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "evidence_refs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "grants_authority": {
+          "const": false
+        }
+      }
+    },
+    "status": {
+      "type": "string",
+      "enum": ["verified", "proposed", "reference"]
+    }
+  }
+}

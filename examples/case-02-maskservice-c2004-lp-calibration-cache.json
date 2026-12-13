@@ -1,0 +1,75 @@
+{
+  "schema": "wellmanifest.triz/case/v1",
+  "id": "triz-02-maskservice-c2004-lp-calibration-cache",
+  "title": "Maskservice C2004: ominięcie przestarzałego cache sensor_batch podczas kalibracji LP",
+  "domain": "maskservice",
+  "repository": "maskservice/c2004",
+  "ticket": "ticket-29437 / ticket-29438 (PLF-29437, PLF-29438)",
+  "authority": "ADVISORY",
+  "specific_problem": "Podczas szybkiej kalibracji ciśnienia LP w connect-scenario warstwa batchująca sensor_batch zwracała stare buforowane próbki sprzed impulsu pomiarowego, fałszując odczyt kalibracyjny.",
+  "contradiction": {
+    "type": "physical",
+    "statement": "Poprawa dokładności pomiaru impulsu LP (#28) wymaga świeżych odczytów bez cache, co w ogólnej pętli pogarszałoby stratę czasu (#25) i obciążenie transportu.",
+    "improving_parameter": 28,
+    "worsening_parameter": 25,
+    "physical_opposition": "sensor_batch musi jednocześnie buforować próbki w normalnej pracy (szybkość) oraz nie buforować ich podczas kalibracji LP (świeżość).",
+    "physical_separation": "upon_condition"
+  },
+  "ifr": "Kalibracja LP otrzymuje wyłącznie bezpośrednie świeże próbki z bieżącego impulsu bez spowalniania regularnego strumienia telemetrii.",
+  "resources": [
+    "Kontekst trybu kalibracji LP w connect-scenario-backend",
+    "Istniejący mechanizm sensor_batch oraz znaczniki czasu impulsu LP (oqlos)"
+  ],
+  "matrix_lookup": {
+    "found_in_matrix": true,
+    "principles": [24, 34, 28, 32],
+    "notes": "Komórka macierzy 28:25 -> [24, 34, 28, 32] + rozdzielenie względem warunku (kalibracja vs praca ciągła)."
+  },
+  "principle_evaluations": [
+    {
+      "principle_id": 24,
+      "disposition": "adapted",
+      "rationale": "Zachowano adapter/pośrednik connect-scenario, przełączając ścieżkę odczytu tylko dla operacji kalibracji LP."
+    },
+    {
+      "principle_id": 34,
+      "disposition": "applied",
+      "rationale": "Zastosowano odrzucanie (bypass) przestarzałego cache sensor_batch w chwili wykonywania kalibracji LP (ticket-29438)."
+    },
+    {
+      "principle_id": 28,
+      "disposition": "applied",
+      "rationale": "Zsynchronizowano pomiar bezpośrednio z fizycznym czasem impulsu LP w extern/oqlos (ticket-29437) zamiast polegania na uśrednionym batchu."
+    },
+    {
+      "principle_id": 32,
+      "disposition": "rejected",
+      "rationale": "Zmiana barwy/oznakowania wizualnego nie rozwiązuje opóźnienia ani nieświeżości danych w warstwie pomiarowej."
+    }
+  ],
+  "selected_solution": {
+    "summary": "Warunkowe ominięcie przestarzałego cache sensor_batch wyłącznie podczas impulsów kalibracji LP i dopasowanie timingu impulsów w oqlos/connect-scenario.",
+    "applied_principles": [24, 34, 28],
+    "artifacts": [
+      "maskservice/c2004:connect-scenario",
+      "maskservice/c2004:extern/oqlos"
+    ]
+  },
+  "verification": {
+    "commands": [
+      "git -C /home/tom/github/maskservice/c2004 show --stat 1864e9100",
+      "git -C /home/tom/github/maskservice/c2004 show --stat 008652f68"
+    ],
+    "metrics": {
+      "merged_prs": [1158, 1160],
+      "github_issues_closed": [1157, 1159],
+      "c2004_planfile_drift_findings": 0
+    },
+    "evidence_refs": [
+      "maskservice/c2004 PR #1158 (ticket-29437, 008652f68)",
+      "maskservice/c2004 PR #1160 (ticket-29438, 1864e9100)"
+    ],
+    "grants_authority": false
+  },
+  "status": "verified"
+}

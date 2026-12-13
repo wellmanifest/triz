@@ -1,0 +1,81 @@
+{
+  "schema": "wellmanifest.triz/case/v1",
+  "id": "triz-07-autonomy-coding-agent-reconciler-worktree-blindness",
+  "title": "Coding Agent Governance: praca w worktree bez ślepoty na 85 zmerge'owanych rekordów",
+  "domain": "governance",
+  "repository": "subactor/coding-agent",
+  "ticket": "ticket-403 (PR #461)",
+  "authority": "ADVISORY",
+  "specific_problem": "Skrypt scripts/reconcile_postmerge_tickets.py skanował statusy ticketów wyłącznie w primary checkout (evidence_root), przez co po --apply w linked worktree ponowny dry-run nadal raportował 85 starych kandydatów, a same zmiany ticketów bez pliku skryptu były odrzucane jako brak pracy materialnej (GOV-WORK-START-001).",
+  "contradiction": {
+    "type": "hybrid",
+    "statement": "Zwiększenie dokładności wykrywania stanu w docelowym worktree (#28) nie może zwiększać złożoności urządzenia/governance (#36) ani rozszczelniać izolacji primary checkout vs linked worktree.",
+    "improving_parameter": 28,
+    "worsening_parameter": 36,
+    "physical_opposition": "Dowody lease'ów i worktree istnieją wyłącznie w primary checkout, ale statusy ticketów do zmiany znajdują się w docelowym linked worktree.",
+    "physical_separation": "in_space"
+  },
+  "ifr": "Rekoncyler czyta dowody lease/worktree z primary checkout, filtruje kandydatów przez statusy z docelowego --root i reużywa cache gh readera — utrzymując zero modyfikacji w .governance/.",
+  "resources": [
+    "Funkcja evidence_root(root) oparta na git rev-parse --git-common-dir",
+    "Współdzielone stałe ACTIVE_STATUSES, STATUS_LINE i merged_pull_requests w src/coding_agent/ticket_reconciliation.py",
+    "Izolowane worktree ticket-403 + lease fencing"
+  ],
+  "matrix_lookup": {
+    "found_in_matrix": true,
+    "principles": [26, 24, 32, 28],
+    "notes": "Komórka macierzy 28:36 -> [26, 24, 32, 28] + rozdzielenie w przestrzeni (dowody primary vs stan target worktree)."
+  },
+  "principle_evaluations": [
+    {
+      "principle_id": 26,
+      "disposition": "applied",
+      "rationale": "Zastosowano izolowane worktree ticket-403 jako bezpieczną kopię roboczą do testu przed/po (--apply) bez dotykania primary."
+    },
+    {
+      "principle_id": 24,
+      "disposition": "applied",
+      "rationale": "Wprowadzono pośrednika _filter_for_target_checkout(root, ev_root, report) oraz użyto merged_pull_requests z biblioteki zamiast duplikowania wywołań gh."
+    },
+    {
+      "principle_id": 32,
+      "disposition": "rejected",
+      "rationale": "Wizualne zmiany barwy nie rozwiązują rozbieżności ścieżek między git-common-dir a worktree."
+    },
+    {
+      "principle_id": 28,
+      "disposition": "adapted",
+      "rationale": "Precyzyjna predykcja na poziomie docelowych plików README.md zamiast ślepego założenia, że root == primary."
+    }
+  ],
+  "selected_solution": {
+    "summary": "Dodanie _filter_for_target_checkout i ponowne użycie merged_pull_requests w scripts/reconcile_postmerge_tickets.py oraz rozliczenie 85 zweryfikowanych ticketów DONE w ticket-403.",
+    "applied_principles": [26, 24, 28],
+    "artifacts": [
+      "subactor/coding-agent:scripts/reconcile_postmerge_tickets.py",
+      "subactor/coding-agent:project/ticket-403/README.md",
+      "subactor/coding-agent:project/ticket-403/intent.json"
+    ]
+  },
+  "verification": {
+    "commands": [
+      "python3 scripts/reconcile_postmerge_tickets.py --root <WT>",
+      "./project/governance-check.sh",
+      ".venv/bin/python -m pytest -q tests/test_ticket_reconciliation.py"
+    ],
+    "metrics": {
+      "pre_candidates": 85,
+      "applied": 85,
+      "post_candidates": 0,
+      "pytest_passed": 13,
+      "registry_reconcile_after_merge": 1,
+      "merged_pr": 461
+    },
+    "evidence_refs": [
+      "subactor/coding-agent PR #461 (9fbd8ab)",
+      "subactor-coding-agent-registry-reconcile.service: 85 -> 1"
+    ],
+    "grants_authority": false
+  },
+  "status": "verified"
+}

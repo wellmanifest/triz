@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://wellmanifest.com/schemas/triz-matrix.schema.json",
+  "title": "WellManifest TRIZ Contradiction Matrix",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "version", "edition", "note", "cells", "physical_separations"],
+  "properties": {
+    "schema": {
+      "const": "wellmanifest.triz/matrix/v1"
+    },
+    "version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "edition": {
+      "type": "string",
+      "minLength": 1
+    },
+    "note": {
+      "type": "string"
+    },
+    "cells": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 40
+        },
+        "uniqueItems": true
+      }
+    },
+    "physical_separations": {
+      "type": "object",
+      "required": ["in_time", "in_space", "upon_condition", "between_whole_and_parts"],
+      "additionalProperties": false,
+      "patternProperties": {
+        "^(in_time|in_space|upon_condition|between_whole_and_parts)$": {
+          "type": "object",
+          "required": ["name_en", "name_pl", "summary_pl", "recommended_principles", "hardware_example", "software_example"],
+          "properties": {
+            "name_en": {"type": "string"},
+            "name_pl": {"type": "string"},
+            "summary_pl": {"type": "string"},
+            "recommended_principles": {
+              "type": "array",
+              "minItems": 1,
+              "items": {"type": "integer", "minimum": 1, "maximum": 40}
+            },
+            "hardware_example": {"type": "string"},
+            "software_example": {"type": "string"}
+          }
+        }
+      }
+    }
+  }
+}

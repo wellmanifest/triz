@@ -1,0 +1,74 @@
+{
+  "schema": "wellmanifest.triz/case/v1",
+  "id": "triz-00-portable-table",
+  "title": "Klasyczny przypadek Mostu TRIZ: przenośny, ale wytrzymały stolik",
+  "domain": "textbook",
+  "repository": "wellmanifest/triz",
+  "ticket": null,
+  "authority": "ADVISORY",
+  "specific_problem": "Stolik ma być łatwy w przenoszeniu (mały ciężar obiektu ruchomego), a jednocześnie wytrzymały pod obciążeniem bez ugięcia ani łamania.",
+  "contradiction": {
+    "type": "hybrid",
+    "statement": "Zwiększenie wytrzymałości (#14) klasycznym pogrubianiem blatu i nóg pogarsza ciężar obiektu ruchomego (#1); stolik musi być ciężki/sztywny podczas pracy i lekki w transporcie.",
+    "improving_parameter": 14,
+    "worsening_parameter": 1,
+    "physical_opposition": "Konstrukcja musi być sztywna podczas obciążenia i kompaktowa/lekka podczas przenoszenia.",
+    "physical_separation": "between_whole_and_parts"
+  },
+  "ifr": "Stolik samodzielnie przenosi zadane obciążenie robocze przy minimalnej masie własnej i składa się bez dodatkowego osprzętu.",
+  "resources": [
+    "Geometria kratownicy/żebrowania blatu",
+    "Przeguby składanych nóg",
+    "Kompozyt o lekkim rdzeniu (plaster miodu + sztywna okładzina)"
+  ],
+  "matrix_lookup": {
+    "found_in_matrix": true,
+    "principles": [1, 8, 40, 15],
+    "notes": "Kolejność patentowa Oxford Creativity / Altshuller: 1, 8, 40, 15."
+  },
+  "principle_evaluations": [
+    {
+      "principle_id": 1,
+      "disposition": "applied",
+      "rationale": "Podzielić stolik na składany blat modułowy i wyjmowane/segmentowe nogi łatwe do spakowania."
+    },
+    {
+      "principle_id": 8,
+      "disposition": "rejected",
+      "rationale": "Przeciwwaga / wyporność aerodynamiczna lub hydrostatyczna jest niepraktyczna dla zwykłego stolika przenośnego."
+    },
+    {
+      "principle_id": 40,
+      "disposition": "applied",
+      "rationale": "Zastosować kompozyt warstwowy (lekki rdzeń + sztywne poszycie z aluminium lub włókna) zamiast litego drewna/stali."
+    },
+    {
+      "principle_id": 15,
+      "disposition": "adapted",
+      "rationale": "Wprowadzić ruchome, blokowane zawiasy i rozkładane nogi sztywne wyłącznie w pozycji roboczej."
+    }
+  ],
+  "selected_solution": {
+    "summary": "Składany stolik z kompozytowym blatem o lekkim rdzeniu oraz segmentowymi blokowanymi nogami (zasady #1, #40, #15; odrzucona #8).",
+    "applied_principles": [1, 40, 15],
+    "artifacts": [
+      "README.md",
+      "examples/case-00-portable-table.json"
+    ]
+  },
+  "verification": {
+    "commands": [
+      "PYTHONPATH=src python3 -m triz_standard lookup --improve 14 --worsen 1",
+      "PYTHONPATH=src python3 -m triz_standard validate-case examples/case-00-portable-table.json"
+    ],
+    "metrics": {
+      "matrix_cell": "14:1",
+      "expected_order": [1, 8, 40, 15]
+    },
+    "evidence_refs": [
+      "Oxford Creativity: TRIZ Contradiction Matrix Bridge (portable table example)"
+    ],
+    "grants_authority": false
+  },
+  "status": "reference"
+}

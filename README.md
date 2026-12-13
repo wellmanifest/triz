@@ -1,0 +1,75 @@
+# wellmanifest/triz
+
+**Normatywny standard i silnik „Mostu TRIZ” (Teoria Rozwiązywania Innowacyjnych Zadań) dla ekosystemu `wellmanifest/*`, projektów sprzętowo-programowych `maskservice/*` oraz pętli autonomicznych.**
+
+Status: `0.1.0` · Authority: **`ADVISORY`** (TRIZ systematyzuje i ukierunkowuje analizę sprzeczności; nigdy nie nadaje uprawnień wykonania ani merge'u).
+
+## HOME vs ADOPT (macierz granic)
+
+| Zakres | HOME | Uwagi |
+| --- | --- | --- |
+| **39 parametrów inżynierskich, 40 zasad wynalazczych, Macierz Sprzeczności (kolejność patentowa), 4 reguły rozdzielenia fizycznego i walidator `wellmanifest.triz/case/v1`** | **ten pakiet** | Bez zależności zewnętrznych (`stdlib only`), fail-closed |
+| Remediations środowiskowe (ENOSPC, dependency drift, CI lock) | `wellmanifest/nolimits` | TRIZ pomaga przeprojektować architekturę, `nolimits` klasyfikuje limit |
+| Planfile / tickety i izolacja worktree | `wellmanifest/new-project`, `wellmanifest/worktrees` | Karta `triz-case` może linkować do ticketa Planfile, nie zastępuje lease'a |
+| Zgody człowieka i wykonywanie operacji uprzywilejowanych | `tellmesh`, `cotutorial`, `wellmanifest/authority-lifecycle` | Rozwiązanie TRIZ wymagające uprawnień przechodzi przez CoTutorial + TellMesh |
+| Sygnały i ocena po wykonaniu | `wellmanifest/uribus` | UriBus dostarcza powtarzalne sprzeczności operacyjne do analizy TRIZ |
+
+---
+
+## Jak działa „Most TRIZ” w praktyce
+
+```mermaid
+flowchart LR
+    P["1. Problem konkretny (np. lekki, a mocny stolik / wolne I2C)"] --> C["2. Uogólnienie: Sprzeczność techniczna (+#14 vs -#1)"]
+    C --> M["3. Macierz TRIZ (kolejność wg statystyki patentów: 1, 8, 40, 15)"]
+    M --> E["4. Ocena WSZYSTKICH wskazanych zasad (zastosuj / adaptuj / odrzuć)"]
+    E --> S["5. Konkretne rozwiązanie + weryfikacja (testy / metryki)"]
+```
+
+Dlaczego kolejność w macierzy to `[1, 8, 40, 15]`, a nie `[1, 8, 15, 40]`?  
+Bo Altshuller uporządkował zasady według **częstości występowania w patentach** dla danej pary sprzeczności — najpierw otrzymujesz wskazówki statystycznie najsilniejsze. Zasady niepasujące (np. `#8 Przeciwwaga` dla zwykłego stolika przenośnego) odrzucasz **jawnie z uzasadnieniem**, zamiast wybiórczo zgadywać.
+
+---
+
+## Szybki start CLI (`stdlib only`)
+
+```bash
+cd /home/tom/github/wellmanifest/triz
+
+# 1. Klasyczny przypadek stolika (#14 Wytrzymałość vs #1 Masa obiektu ruchomego)
+PYTHONPATH=src python3 -m triz_standard lookup --improve 14 --worsen 1
+
+# 2. Rozdzielenie sprzeczności fizycznej (np. tryb dev vs prod)
+PYTHONPATH=src python3 -m triz_standard separate --dimension upon_condition
+
+# 3. Walidacja wszystkich 9 przypadków pilotażowych (textbook + maskservice + autonomia)
+PYTHONPATH=src python3 -m triz_standard validate-catalog examples/pilot-catalog.json
+
+# 4. Wygenerowanie raportu Markdown + Mermaid z jednego przypadku
+PYTHONPATH=src python3 -m triz_standard render-markdown examples/case-01-maskservice-stacknet-ui-latency.json
+```
+
+---
+
+## Pilotaż: 9 zwalidowanych przypadków (`examples/pilot-catalog.json`)
+
+| ID | Domena / Repo | Sprzeczność (`+ : -`) | Wskazania macierzy | Status |
+| --- | --- | --- | --- | --- |
+| `triz-00-portable-table` | textbook (`wellmanifest/triz`) | `14:1` Wytrzymałość vs Masa ruchoma | `[1, 8, 40, 15]` (odrzucone `#8`) | `reference` |
+| `triz-01-maskservice-stacknet-ui-latency` | `maskservice/stacknet` (`PR #273-#275`) | `9:27` Prędkość vs Niezawodność | `[11, 35, 27, 28]` + `in_time` | `verified` |
+| `triz-02-maskservice-c2004-lp-calibration-cache` | `maskservice/c2004` (`PR #1158, #1160`) | `28:25` Dokładność pomiaru vs Strata czasu | `[24, 34, 28, 32]` + `upon_condition` | `verified` |
+| `triz-03-maskservice-firmware-flash-dev-vs-prod` | `maskservice/{stacknet,displaynet,fleet}` | `39:27` Produktywność vs Niezawodność | `[1, 35, 10, 38]` + `upon_condition` | `verified` |
+| `triz-04-maskservice-domains-qualification-drift` | `maskservice/domains` (`telemetry-test`) | `35:27` Adaptacja vs Niezawodność | `[35, 13, 8, 24]` + `between_whole_and_parts` | `proposed` |
+| `triz-05-autonomy-fleet-stale-leases-timeout` | `subactor/coding-agent`, `uri-pot/uritask` | `39:27` Produktywność vs Niezawodność (`<30 s`) | `[1, 35, 10, 38]` + `in_space` | `verified` |
+| `triz-06-autonomy-tellmesh-strict-csp-vs-interactive-ui` | `tellmesh/tellmesh-com` (`PR #214`) | `33:27` Łatwość obsługi vs Niezawodność CSP | `[17, 27, 8, 40]` + `in_space` | `verified` |
+| `triz-07-autonomy-coding-agent-reconciler-worktree-blindness` | `subactor/coding-agent` (`PR #461`) | `28:36` Dokładność vs Złożoność | `[26, 24, 32, 28]` + `in_space` | `verified` |
+| `triz-08-autonomy-willman-observation-awaiting-rule-backlog` | `heyasa/willman` (`505 awaiting_rule`) | `38:27` Automatyzacja vs Niezawodność | `[11, 27, 32]` + `upon_condition` | `proposed` |
+
+---
+
+## Dokumentacja (`wellmanifest/docs`)
+
+- [Indeks dokumentacji](docs/README.md)
+- [Specyfikacja normatywna (`SPEC.md`)](docs/information/SPEC.md)
+- [Przewodnik wdrożeniowy (`ADOPTION_GUIDE.md`)](docs/information/ADOPTION_GUIDE.md)
+- [Analiza pilotażowa `maskservice/*` i autonomii (`pilot-maskservice-and-autonomy.md`)](docs/analysis/pilot-maskservice-and-autonomy.md)

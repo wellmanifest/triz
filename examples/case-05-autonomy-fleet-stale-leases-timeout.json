@@ -1,0 +1,81 @@
+{
+  "schema": "wellmanifest.triz/case/v1",
+  "id": "triz-05-autonomy-fleet-stale-leases-timeout",
+  "title": "Autonomia Floty: wygaszenie 1 149 porzuconych lease'ów w oknie 30s CoTutorial",
+  "domain": "autonomy",
+  "repository": "subactor/coding-agent, uri-pot/uritask",
+  "ticket": "ticket-262 / dec_e6d492817b3bc934",
+  "authority": "ADVISORY",
+  "specific_problem": "1 376 wygasłych lease'ów bez worktree w 171 repozytoriach blokowało coding-agent statusem already_claimed, lecz sekwencyjne wygaszanie przez change_lease_check.py przekroczyło 30-sekundowy limit kroku CoTutorial (TimeoutExpired po 476 wygaszeniach).",
+  "contradiction": {
+    "type": "hybrid",
+    "statement": "Zwiększenie wydajności czyszczenia setek repozytoriów (#39 Produktywność) do <30 s nie może obniżać niezawodności (#27) jednostkowej weryfikacji CAS i paragonów change_lease_check.py transition.",
+    "improving_parameter": 39,
+    "worsening_parameter": 27,
+    "physical_opposition": "Każdy lease musi przejść osobny proces change_lease_check.py transition z paragonem, ale wykonanie całości nie może trwać >30 s.",
+    "physical_separation": "in_space"
+  },
+  "ifr": "Wszystkie kwalifikujące się repozytoria wygaszają porzucone lease'y równolegle w czasie <10 s, zachowując 100% nienaruszonych lease'ów z istniejącymi worktree oraz pełne paragony przy pierwszym cyklu auto-resume.",
+  "resources": [
+    "Niezależność repozytoriów na dysku (brak wspólnego locka między <repo_A> i <repo_B>)",
+    "Pula wątków Python ThreadPoolExecutor(max_workers=12)",
+    "Istniejący fail-closed skrypt expire_stale_leases.py + change_lease_check.py",
+    "Zatwierdzona zgoda TellMesh dec_e6d492817b3bc934 i circuit breaker max_failures=2"
+  ],
+  "matrix_lookup": {
+    "found_in_matrix": true,
+    "principles": [1, 35, 10, 38],
+    "notes": "Komórka macierzy 39:27 -> [1, 35, 10, 38] + rozdzielenie w przestrzeni per repozytorium."
+  },
+  "principle_evaluations": [
+    {
+      "principle_id": 1,
+      "disposition": "applied",
+      "rationale": "Rozdzielono operację na niezależne zadania per repozytorium (126 aktywnych repozytoriów równolegle)."
+    },
+    {
+      "principle_id": 35,
+      "disposition": "applied",
+      "rationale": "Zmieniono parametr wykonania z sekwencyjnego na współbieżne ThreadPoolExecutor(max_workers=12)."
+    },
+    {
+      "principle_id": 10,
+      "disposition": "applied",
+      "rationale": "Wstępny szybki skan w pamięci wybiera wyłącznie repozytoria z expirable > 0, pomijając puste przed uruchomieniem podprocesów."
+    },
+    {
+      "principle_id": 38,
+      "disposition": "applied",
+      "rationale": "Przyspieszono przetwarzanie i dodano zapis expire-fleet-stale-leases-last-apply.json, aby run_verify od razu odróżniał odrzucenia deterministyczne checker-a."
+    }
+  ],
+  "selected_solution": {
+    "summary": "Zrównoleglenie expire-fleet-stale-leases.sh (max_workers=12 + wstępne filtrowanie + rozliczanie odrzuceń), co pozwoliło autowznowieniu dec_e6d492817b3bc934 zakończyć całość z statusem success w oknie CoTutorial.",
+    "applied_principles": [1, 35, 10, 38],
+    "artifacts": [
+      "/home/tom/github/uri-pot/uritask/.subactor/recovery/expire-fleet-stale-leases.sh",
+      "/home/tom/github/uri-pot/uritask/.subactor/recovery/cotutorial/receipt-0b7680e6457f.json"
+    ]
+  },
+  "verification": {
+    "commands": [
+      "bash /home/tom/github/uri-pot/uritask/.subactor/recovery/expire-fleet-stale-leases.sh observe"
+    ],
+    "metrics": {
+      "initial_expirable": 1376,
+      "pass1_expired": 476,
+      "pass2_expired": 673,
+      "total_expired": 1149,
+      "deterministic_checker_rejected": 115,
+      "preserved_with_worktree": 375,
+      "repo_errors": 0,
+      "tellmesh_consume_ok": true
+    },
+    "evidence_refs": [
+      "dec_e6d492817b3bc934 (receipt-0b7680e6457f.json)",
+      "tellmesh-auto-resume-state.json"
+    ],
+    "grants_authority": false
+  },
+  "status": "verified"
+}

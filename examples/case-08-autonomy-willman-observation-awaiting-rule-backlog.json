@@ -1,0 +1,71 @@
+{
+  "schema": "wellmanifest.triz/case/v1",
+  "id": "triz-08-autonomy-willman-observation-awaiting-rule-backlog",
+  "title": "Willman Observation Autonomy (NOWY PILOTAŻ): zator 505 incydentów awaiting_rule",
+  "domain": "autonomy",
+  "repository": "heyasa/willman",
+  "ticket": "next-triz-pilot-willman-rules",
+  "authority": "ADVISORY",
+  "specific_problem": "Usługa willman-observation-autonomy.service odnotowuje ticket_attempts=0, ticket_bindings=0 i gromadzi 505 incydentów w stanie awaiting_rule w autonomy.sqlite, ponieważ podpisana polityka ma tylko jedną regułę (WILLMAN-STRATEGY-POLICY-MISSING), podczas gdy dominują kody willmux/reflex (willman.task, koru.develop_ticket/v1, WMX-WINDOW-LOAD-FAILED).",
+  "contradiction": {
+    "type": "hybrid",
+    "statement": "Zwiększenie stopnia automatyzacji reakcji na obserwacje (#38) bez utraty niezawodności (#27) — ślepe dodanie auto-execu dla dowolnych kodów narusza bezpieczeństwo, a twarda lista 1 reguły paraliżuje pętlę.",
+    "improving_parameter": 38,
+    "worsening_parameter": 27,
+    "physical_opposition": "Kontroler musi pozostawać ograniczony do haszowo przypiętych bezpiecznych reguł i jednocześnie nie zamrażać 505 powtarzalnych sygnałów w stanie awaiting_rule.",
+    "physical_separation": "upon_condition"
+  },
+  "ifr": "Powtarzalne nieznane kody obserwacji grupują się przez UriBus według (source, code) i automatycznie generują jedną propozycję reguły / ticket Planfile przez CoTutorial + TellMesh, zamiast milcząco zalegać w kolejce.",
+  "resources": [
+    "SQLite autonomy.sqlite (505 awaiting_rule + 233 pending z dokładnymi polami source, code, subject)",
+    "UriBus routing z bucketed idempotency + circuit breaker",
+    "Wzorzec uribus_trigger.py (lane none / deterministic_repair / code_repair / park_external)"
+  ],
+  "matrix_lookup": {
+    "found_in_matrix": true,
+    "principles": [11, 27, 32],
+    "notes": "Komórka macierzy 38:27 -> [11, 27, 32] + rozdzielenie po warunku klasyfikacji i pośredniku TellMesh."
+  },
+  "principle_evaluations": [
+    {
+      "principle_id": 11,
+      "disposition": "applied",
+      "rationale": "Wcześniejsza poduszka bezpieczeństwa: nieznane kody nigdy nie uruchamiają lokalnego skryptu naprawczego — trafiają wyłącznie do bezpiecznej eskalacji z deduplikacją i limitem zapytań."
+    },
+    {
+      "principle_id": 27,
+      "disposition": "applied",
+      "rationale": "Jednorazowe, krótkotrwałe propozycje klasyfikacji (deduplikowane po (source, code)) wygasające po rozpatrzeniu przez właściciela zamiast 505 wiszących wpisów w bazie."
+    },
+    {
+      "principle_id": 32,
+      "disposition": "adapted",
+      "rationale": "Wyraźna wizualna kategoryzacja w TellMesh/UriBus według (source, code) i liczności incydentów, aby właściciel zatwierdził 5 dominujących klas jednym kliknięciem."
+    }
+  ],
+  "selected_solution": {
+    "summary": "Pilotowy plan podłączenia grupowania (source, code) z autonomy.sqlite do uribus_trigger/CoTutorial+TellMesh: top 5 dominujących kodów (willman.task 96, koru.develop_ticket 92, koru.dispatch_next 59, system.command 48, kvm.windows 48) dostaje jawne reguły park/ticket/repair po akceptacji właściciela.",
+    "applied_principles": [11, 27, 32],
+    "artifacts": [
+      "/home/tom/.local/state/subactor/willman-observation-autonomy/reflex-source-routing-20261015/policy.json",
+      "/home/tom/.local/state/subactor/willman-observation-autonomy/controller/autonomy.sqlite"
+    ]
+  },
+  "verification": {
+    "commands": [
+      "systemctl --user status willman-observation-autonomy.service --no-pager",
+      "journalctl --user -u willman-observation-autonomy.service -n 5 --no-pager"
+    ],
+    "metrics": {
+      "awaiting_rule_total": 505,
+      "pending_total": 233,
+      "ticket_attempts": 0,
+      "top_5_codes_count": 343
+    },
+    "evidence_refs": [
+      "willman-observation-autonomy controller/autonomy.sqlite (2026-12-13)"
+    ],
+    "grants_authority": false
+  },
+  "status": "proposed"
+}

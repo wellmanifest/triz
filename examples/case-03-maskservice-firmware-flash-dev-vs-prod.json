@@ -1,0 +1,74 @@
+{
+  "schema": "wellmanifest.triz/case/v1",
+  "id": "triz-03-maskservice-firmware-flash-dev-vs-prod",
+  "title": "Maskservice Flash Policy: szybki flash deweloperski vs zero ryzyka na produkcji",
+  "domain": "maskservice",
+  "repository": "maskservice/stacknet, maskservice/displaynet, maskservice/fleet",
+  "ticket": "wellmanifest/deployment ticket-012",
+  "authority": "ADVISORY",
+  "specific_problem": "Zawsze uruchamiany pre-flashowy zrzut read_flash / backup NVS drastycznie spowalniał iteracje developerskie USB/OTA i zmuszał operatorów do omijania procedur, podczas gdy na produkcji brak zweryfikowanego planu odzysku grozi utratą konfiguracji urządzenia.",
+  "contradiction": {
+    "type": "physical",
+    "statement": "Zwiększenie wydajności pętli flashowania (#39 Produktywność) przez usunięcie backupu pogarsza bezpieczeństwo/niezawodność (#27) urządzeń produkcyjnych, i odwrotnie.",
+    "improving_parameter": 39,
+    "worsening_parameter": 27,
+    "physical_opposition": "Przed zapisem flasha system nie może wykonywać backupu z urządzenia (szybki cykl dev) oraz musi posiadać potwierdzoną ścieżkę odzysku (produkcja).",
+    "physical_separation": "upon_condition"
+  },
+  "ifr": "Flashowanie deweloperskie wgrywa obraz bezpośrednio bez dotykania odczytu flash, a flashowanie produkcyjne nie dopuści do zapisu bez uprzednio zweryfikowanego w SSOT dowodu odtworzenia dla konkretnego urządzenia.",
+  "resources": [
+    "Deklaracja cyklu życia w SSOT stanowiska (rig SSOT / operator)",
+    "Archiwum artefaktów ELF/build (bez read_flash z urządzenia)",
+    "Polityka admission wellmanifest/deployment@904fb392"
+  ],
+  "matrix_lookup": {
+    "found_in_matrix": true,
+    "principles": [1, 35, 10, 38],
+    "notes": "Komórka macierzy 39:27 -> [1, 35, 10, 38] + rozdzielenie po warunku lifecycle (dev vs production)."
+  },
+  "principle_evaluations": [
+    {
+      "principle_id": 1,
+      "disposition": "applied",
+      "rationale": "Rozdzielono politykę na dwie nieprzenikające się klasy cyklu życia (development vs production) z twardą blokadą przy nieznanym trybie."
+    },
+    {
+      "principle_id": 35,
+      "disposition": "applied",
+      "rationale": "Zmieniono parametr wymogu backupu zależnie od zadeklarowanego trybu w SSOT (zamiast wnioskowania z nazwy brancha czy suffixu wersji)."
+    },
+    {
+      "principle_id": 10,
+      "disposition": "applied",
+      "rationale": "W trybie produkcyjnym weryfikacja dowodu odzysku i tożsamości urządzenia wykonywana jest wstępnie (before erase/write), a artefakty ELF są archiwizowane zawczasu."
+    },
+    {
+      "principle_id": 38,
+      "disposition": "applied",
+      "rationale": "W trybie dev `make flash` / `make update` wykonują przyspieszone bezpośrednie flashowanie bez pre-flash `read_flash`."
+    }
+  ],
+  "selected_solution": {
+    "summary": "Rozdzielenie względem jawnego trybu lifecycle z SSOT: bezpośrednie flashowanie bez read_flash w dev oraz twarda bramka zweryfikowanego dowodu odzysku przed zapisem w produkcji.",
+    "applied_principles": [1, 35, 10, 38],
+    "artifacts": [
+      "wellmanifest/deployment:docs/firmware-flash-policy.json",
+      "wellmanifest/deployment:schemas/firmware-flash-policy.schema.json"
+    ]
+  },
+  "verification": {
+    "commands": [
+      "sha256sum /home/tom/github/wellmanifest/deployment/.worktrees/ticket-012--firmware-flash-backup/docs/firmware-flash-policy.json"
+    ],
+    "metrics": {
+      "policy_sha256": "241245c9003c767d0a5f3173a864173b4e513ef9e93dafe47396f4023161fd23",
+      "source_commit": "904fb3922393d6244e5f3173a864173b4e513ef9e93dafe47396f4023161fd23"
+    },
+    "evidence_refs": [
+      "AGENTS.md: Firmware flashing operator no-backup policy (2026-10-01)",
+      "wellmanifest/deployment@904fb392"
+    ],
+    "grants_authority": false
+  },
+  "status": "verified"
+}

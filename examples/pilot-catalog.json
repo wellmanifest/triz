@@ -1,0 +1,70 @@
+{
+  "schema": "wellmanifest.triz/pilot-catalog/v1",
+  "version": "0.1.0",
+  "authority": "ADVISORY",
+  "cases": [
+    {
+      "id": "triz-00-portable-table",
+      "track": "textbook",
+      "repository": "wellmanifest/triz",
+      "case_path": "examples/case-00-portable-table.json",
+      "status": "reference"
+    },
+    {
+      "id": "triz-01-maskservice-stacknet-ui-latency",
+      "track": "maskservice",
+      "repository": "maskservice/stacknet",
+      "case_path": "examples/case-01-maskservice-stacknet-ui-latency.json",
+      "status": "verified"
+    },
+    {
+      "id": "triz-02-maskservice-c2004-lp-calibration-cache",
+      "track": "maskservice",
+      "repository": "maskservice/c2004",
+      "case_path": "examples/case-02-maskservice-c2004-lp-calibration-cache.json",
+      "status": "verified"
+    },
+    {
+      "id": "triz-03-maskservice-firmware-flash-dev-vs-prod",
+      "track": "maskservice",
+      "repository": "maskservice/stacknet, maskservice/displaynet, maskservice/fleet",
+      "case_path": "examples/case-03-maskservice-firmware-flash-dev-vs-prod.json",
+      "status": "verified"
+    },
+    {
+      "id": "triz-04-maskservice-domains-qualification-drift",
+      "track": "maskservice",
+      "repository": "maskservice/domains",
+      "case_path": "examples/case-04-maskservice-domains-qualification-drift.json",
+      "status": "proposed"
+    },
+    {
+      "id": "triz-05-autonomy-fleet-stale-leases-timeout",
+      "track": "autonomy",
+      "repository": "subactor/coding-agent, uri-pot/uritask",
+      "case_path": "examples/case-05-autonomy-fleet-stale-leases-timeout.json",
+      "status": "verified"
+    },
+    {
+      "id": "triz-06-autonomy-tellmesh-strict-csp-vs-interactive-ui",
+      "track": "autonomy",
+      "repository": "tellmesh/tellmesh-com",
+      "case_path": "examples/case-06-autonomy-tellmesh-strict-csp-vs-interactive-ui.json",
+      "status": "verified"
+    },
+    {
+      "id": "triz-07-autonomy-coding-agent-reconciler-worktree-blindness",
+      "track": "autonomy",
+      "repository": "subactor/coding-agent",
+      "case_path": "examples/case-07-autonomy-coding-agent-reconciler-worktree-blindness.json",
+      "status": "verified"
+    },
+    {
+      "id": "triz-08-autonomy-willman-observation-awaiting-rule-backlog",
+      "track": "autonomy",
+      "repository": "heyasa/willman",
+      "case_path": "examples/case-08-autonomy-willman-observation-awaiting-rule-backlog.json",
+      "status": "proposed"
+    }
+  ]
+}

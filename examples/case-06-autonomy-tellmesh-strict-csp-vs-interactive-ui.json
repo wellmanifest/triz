@@ -1,0 +1,78 @@
+{
+  "schema": "wellmanifest.triz/case/v1",
+  "id": "triz-06-autonomy-tellmesh-strict-csp-vs-interactive-ui",
+  "title": "TellMesh Portal UX: interaktywne widoki i 4 motywy pod twardym CSP script-src 'self'",
+  "domain": "ux",
+  "repository": "tellmesh/tellmesh-com",
+  "ticket": "ticket-182 (PR #214)",
+  "authority": "ADVISORY",
+  "specific_problem": "Kod z PR #213 (tab-sessions.html) używał inline <script> oraz niestandardowego atrybutu pattern powodującego 4 błędy RegExp /v w Chrome, co pod produkcyjnym .htaccess (script-src 'self') unieruchamiało całą stronę w przeglądarce.",
+  "contradiction": {
+    "type": "hybrid",
+    "statement": "Poprawa łatwości obsługi wielotablicowego UI (#33) za pomocą bogatych widgetów nie może łamać niezawodności i bezpieczeństwa twardego CSP script-src 'self' (#27).",
+    "improving_parameter": 33,
+    "worsening_parameter": 27,
+    "physical_opposition": "Strona musi wykonywać bogatą logikę JS (zakładki, filtry, bulk revoke) i jednocześnie nie zawierać ani jednej linii inline <script> czy eval.",
+    "physical_separation": "in_space"
+  },
+  "ifr": "Warstwa prezentacji HTML pozostaje czystym deklaratywnym dokumentem pod script-src 'self', podczas gdy współdzielony zewnętrzny JS renderuje widoki Tabela/Siatka/Lista/JSON we wszystkich 4 motywach i przechodzi audyt testwins 0.4.2 bez interwencji człowieka.",
+  "resources": [
+    "Istniejące moduły public/assets/browser.css, theme.js, nav-menu.js, data-view.js",
+    "Headless Chrome via Playwright + testy strict-CSP w tests/test_tab_session_shares.py",
+    "Audytor semcod/testwins 0.4.2 (DOM/kontrast WCAG AA/console errors)"
+  ],
+  "matrix_lookup": {
+    "found_in_matrix": true,
+    "principles": [17, 27, 8, 40],
+    "notes": "Komórka macierzy 33:27 -> [17, 27, 8, 40] + rozdzielenie w przestrzeni (HTML vs zewnętrzny IIFE JS)."
+  },
+  "principle_evaluations": [
+    {
+      "principle_id": 17,
+      "disposition": "applied",
+      "rationale": "Zastosowano architekturę Single-Active-Panel (zakładki owned/shared/create) oraz 4 tryby TellmeshDataView (Tabela/Siatka/Lista/JSON), likwidując długie kaskady tabel."
+    },
+    {
+      "principle_id": 27,
+      "disposition": "applied",
+      "rationale": "Ekstrakcja tymczasowych/krótkotrwałych elementów DOM wyłącznie przez bezpieczne API DOM (zero innerHTML) i krótkotrwałe tokeny sesji."
+    },
+    {
+      "principle_id": 8,
+      "disposition": "applied",
+      "rationale": "Odciążono pojedynczy widok przenosząc wspólną nawigację, motywy i renderowanie na theme.js / nav-menu.js / TellmeshDataView oraz walidację na testwins 0.4.2."
+    },
+    {
+      "principle_id": 40,
+      "disposition": "applied",
+      "rationale": "Połączono wielowarstwową kompozycję weryfikacji: unit testy PHP/Python + Chrome Playwright pod nagłówkiem strict-CSP + 4-motywowy WCAG AA + testwins 0.4.2 na live URL."
+    }
+  ],
+  "selected_solution": {
+    "summary": "Wydzielenie external tab-sessions.js (IIFE bez innerHTML), escapowanie '-' w atrybutach pattern, integracja theme.js/nav-menu.js/TellmeshDataView oraz bramka Playwright strict-CSP + testwins 0.4.2.",
+    "applied_principles": [17, 27, 8, 40],
+    "artifacts": [
+      "tellmesh/tellmesh-com:public/login/tab-sessions.html",
+      "tellmesh/tellmesh-com:public/login/tab-sessions.js",
+      "tellmesh/tellmesh-com:tests/test_tab_session_shares.py"
+    ]
+  },
+  "verification": {
+    "commands": [
+      "python3 -m unittest discover -s tests -p 'test_tab_session_shares.py' -v"
+    ],
+    "metrics": {
+      "playwright_csp_tests": 3,
+      "testwins_live_runs": 2,
+      "testwins_confirmed_defects": 0,
+      "merged_pr": 214,
+      "live_sha": "501553af6a788257d5de9178fb8a14c95a8ed462"
+    },
+    "evidence_refs": [
+      "tellmesh/tellmesh-com PR #214 (ticket-182)",
+      "audit-live-tellmesh-pr214-tab-sessions (testwins 0.4.2 PASS)"
+    ],
+    "grants_authority": false
+  },
+  "status": "verified"
+}

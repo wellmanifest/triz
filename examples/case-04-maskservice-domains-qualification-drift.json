@@ -1,0 +1,75 @@
+{
+  "schema": "wellmanifest.triz/case/v1",
+  "id": "triz-04-maskservice-domains-qualification-drift",
+  "title": "Maskservice Domains (NOWY PILOTAŻ): dryf kwalifikacji po commitach governance",
+  "domain": "maskservice",
+  "repository": "maskservice/domains",
+  "ticket": "next-triz-pilot-domains",
+  "authority": "ADVISORY",
+  "specific_problem": "Usługa maskservice-domains-telemetry-test.service alarmuje co 15 minut błędem product_revision_changed, ponieważ commit 2c173cb dodał bazowe pliki governance po przypięciu profile.head=8d68b247 (oraz aktywne SDK URTLog jest już na c6de59c zamiast 7603eb37).",
+  "contradiction": {
+    "type": "hybrid",
+    "statement": "Dopuszczanie zmian governance i bezpieczeństwa bez zrywania kwalifikacji (#35 Zdolność adaptacji) nie może obniżać niezawodności (#27) gwarancji, że rzeczywisty kod telemetrii przeszedł testy.",
+    "improving_parameter": 35,
+    "worsening_parameter": 27,
+    "physical_opposition": "Kwalifikacja musi pozostawać twardo przypięta do zweryfikowanego kodu telemetrii i SDK, a jednocześnie tolerować zmiany plików spoza powierzchni telemetrii lub automatycznie odnawiać dowód przez CoTutorial+TellMesh.",
+    "physical_separation": "between_whole_and_parts"
+  },
+  "ifr": "Każdy commit dotykający wyłącznie dokumentacji lub governance pozostawia zieloną kwalifikację powierzchni funkcjonalnej (src/ + tests/ + pyproject.toml), a faktyczna zmiana kodu automatycznie kolejkuje plan re-kwalifikacji przez UriBus + CoTutorial + TellMesh.",
+  "resources": [
+    "Istniejący profile.json (archive_sha256 dla tar z src/, pyproject.toml, tests/test_urtlog_bridge.py)",
+    "Aktywny UriBus + uribus_trigger + TellMesh + CoTutorial auto-resume",
+    "Wypuszczony SDK uritime/urtlog (c6de59c)"
+  ],
+  "matrix_lookup": {
+    "found_in_matrix": true,
+    "principles": [35, 13, 8, 24],
+    "notes": "Komórka macierzy 35:27 -> [35, 13, 8, 24] + rozdzielenie między całością repo a częścią funkcjonalną."
+  },
+  "principle_evaluations": [
+    {
+      "principle_id": 35,
+      "disposition": "applied",
+      "rationale": "Zamiast porównywać wyłącznie globalny SHA commita product.defaultBranchRef, porównywać również deterministyczny digest drzewa (tree hash) samych katalogów src/ i tests/test_urtlog_bridge.py."
+    },
+    {
+      "principle_id": 13,
+      "disposition": "applied",
+      "rationale": "Odwrócenie: zamiast bezproduktywnie zawodzić co 15 min w cronie, zmiana rewizji po pierwszym wykryciu emituje jednokrotny sygnał UriBus i otwiera żądanie re-kwalifikacji CoTutorial."
+    },
+    {
+      "principle_id": 8,
+      "disposition": "rejected",
+      "rationale": "Mechaniczna przeciwwaga nie ma przełożenia na kontrakt weryfikacji artefaktów."
+    },
+    {
+      "principle_id": 24,
+      "disposition": "applied",
+      "rationale": "Użycie CoTutorial + TellMesh jako podpisanego pośrednika przy aktualizacji ~/.config/maskservice/domains-qualification/profile.json i qualified-input.tar."
+    }
+  ],
+  "selected_solution": {
+    "summary": "Pilotowy plan naprawy maskservice-domains-telemetry-test.service: oddzielenie hasha powierzchni funkcjonalnej (src/ + test_urtlog_bridge.py) od HEAD repozytorium oraz wygenerowanie planu CoTutorial+TellMesh przy realnej zmianie kodu lub SDK.",
+    "applied_principles": [35, 13, 24],
+    "artifacts": [
+      "/home/tom/.config/maskservice/domains-qualification/verify_suite.py",
+      "/home/tom/.config/maskservice/domains-qualification/profile.json"
+    ]
+  },
+  "verification": {
+    "commands": [
+      "systemctl --user status maskservice-domains-telemetry-test.service --no-pager",
+      "git -C /home/tom/github/maskservice/domains diff --stat 8d68b2471bf4e76a7bc07978c4b744fa7134f485..2c173cbb8f662d7643387f94cee486bf97cdaea4"
+    ],
+    "metrics": {
+      "profile_head": "8d68b2471bf4e76a7bc07978c4b744fa7134f485",
+      "live_head": "2c173cbb8f662d7643387f94cee486bf97cdaea4",
+      "failing_reason": "product_revision_changed"
+    },
+    "evidence_refs": [
+      "maskservice-domains-telemetry-test.service journal (2026-12-13)"
+    ],
+    "grants_authority": false
+  },
+  "status": "proposed"
+}
