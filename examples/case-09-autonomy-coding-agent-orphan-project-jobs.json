@@ -1,0 +1,82 @@
+{
+  "schema": "wellmanifest.triz/case/v1",
+  "id": "triz-09-autonomy-coding-agent-orphan-project-jobs",
+  "title": "Coding Agent Retencja: 4 433 katalogi intake/puste bez request.json w willman-project-jobs",
+  "domain": "autonomy",
+  "repository": "subactor/platform",
+  "ticket": "ORPHAN_PROJECT_JOBS",
+  "authority": "ADVISORY",
+  "specific_problem": "Audyt ~/.local/state/subactor/willman-project-jobs/ wykazał 4 823 katalogów zadań, z czego 4 070 zawiera wyłącznie podkatalog intake/, a 363 nie ma ani worker/, ani request.json, ani intake/ (łącznie 4 433 katalogi bez workera = 91.9%). Cykl retencji loguje w każdym przebiegu allocation_metadata_unreadable dla 32 katalogów, mieszając nieudane/porzucone intake'i z prawdziwym uszkodzeniem workera.",
+  "contradiction": {
+    "type": "hybrid",
+    "statement": "Poprawa produktywności i higieny pętli retencji (#39) nie może pogarszać niezawodności aktywnych kolejek intake (#27) ani wycinać niezakończonych zgłoszeń przed alokacją workera.",
+    "improving_parameter": 39,
+    "worsening_parameter": 27,
+    "physical_opposition": "Katalogi zadań muszą powstawać bez request.json na etapie wstępnego intake/, ale po odrzuceniu lub porzuceniu nie mogą bezterminowo zaśmiecać retencji i produkować fałszywych alarmów allocation_metadata_unreadable.",
+    "physical_separation": "upon_condition"
+  },
+  "ifr": "Pętla retencji klasyfikuje katalogi willman-project-jobs warunkowo według etapu cyklu życia (intake_only vs worker_missing_request vs active_worker) i archiwizuje osierocone katalogi intake starsze niż TTL zamiast traktować każdy brak request.json jako uszkodzenie alokacji.",
+  "resources": [
+    "Inwentaryzacja filesystem ~/.local/state/subactor/willman-project-jobs/ (4 823 katalogów)",
+    "Podział strukturalny podkatalogów intake/ vs worker/ vs request.json",
+    "Znacznik czasu mtime oraz istniejąca pętla retencji w subactor/platform"
+  ],
+  "matrix_lookup": {
+    "found_in_matrix": true,
+    "principles": [1, 35, 10, 38],
+    "notes": "Komórka macierzy 39:27 -> [1, 35, 10, 38] połączona z rozdzieleniem warunkowym (upon_condition) oraz zasadą #34 (odrzucanie/archiwizacja po TTL)."
+  },
+  "principle_evaluations": [
+    {
+      "principle_id": 1,
+      "disposition": "applied",
+      "rationale": "Segmentacja katalogów na klasy: aktywny worker, świeży intake przed alokacją oraz osierocony intake/pusty katalog bez workera."
+    },
+    {
+      "principle_id": 35,
+      "disposition": "applied",
+      "rationale": "Zmiana parametru stanu kwalifikacji w retencji: brak request.json w samym intake/ po przekroczeniu TTL oznacza stale_intake, a nie błąd alokacji workera."
+    },
+    {
+      "principle_id": 10,
+      "disposition": "applied",
+      "rationale": "Wstępne oznaczanie (TTL/manifest) na etapie tworzenia intake/ lub okresowe grupowanie po wieku przed uruchomieniem alarmów."
+    },
+    {
+      "principle_id": 38,
+      "disposition": "rejected",
+      "rationale": "Agregowanie dodatkowych zdarzeń lub równoległych skanów tylko zwiększyłoby szum alertowy zamiast wyczyścić przyczynę źródłową."
+    },
+    {
+      "principle_id": 34,
+      "disposition": "applied",
+      "rationale": "Bezpieczna archiwizacja/usuwanie pustych i przeterminowanych katalogów intake-only po okresie karencji bez dotykania katalogów zawierających worker/ lub request.json."
+    }
+  ],
+  "selected_solution": {
+    "summary": "Propozycja zmiany w subactor/platform: rozdzielenie klasyfikacji intake_only/empty_dir od uszkodzonego request.json przy istniejącym workerze oraz kontrolowana retencja osieroconych intake'ów (4 070 intake-only + 363 puste z 4 823 katalogów). Przypadek pozostaje advisory do czasu wdrożenia w repozytorium właściciela.",
+    "applied_principles": [1, 35, 10, 34],
+    "artifacts": [
+      "/home/tom/.local/state/subactor/willman-project-jobs/"
+    ]
+  },
+  "verification": {
+    "commands": [
+      "PYTHONPATH=src python3 -m triz_standard validate-case examples/case-09-autonomy-coding-agent-orphan-project-jobs.json",
+      "PYTHONPATH=src python3 -m triz_standard bridge-signal --code ORPHAN_PROJECT_JOBS"
+    ],
+    "metrics": {
+      "total_dirs": 4823,
+      "intake_only_dirs": 4070,
+      "empty_no_worker_no_request_dirs": 363,
+      "total_non_worker_dirs": 4433,
+      "non_worker_ratio_pct": 91.9
+    },
+    "evidence_refs": [
+      "Audyt /home/tom/.local/state/subactor/willman-project-jobs/ (2026-12-13)",
+      "Logi subactor-coding-agent retention: allocation_metadata_unreadable (32 katalogi/cykl)"
+    ],
+    "grants_authority": false
+  },
+  "status": "proposed"
+}

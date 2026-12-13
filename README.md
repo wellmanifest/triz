@@ -2,7 +2,7 @@
 
 **Normatywny standard i silnik „Mostu TRIZ” (Teoria Rozwiązywania Innowacyjnych Zadań) dla ekosystemu `wellmanifest/*`, projektów sprzętowo-programowych `maskservice/*` oraz pętli autonomicznych.**
 
-Status: `0.3.0` · Authority: **`ADVISORY`** (TRIZ systematyzuje i ukierunkowuje analizę sprzeczności; nigdy nie nadaje uprawnień wykonania ani merge'u).
+Status: `0.4.0` · Authority: **`ADVISORY`** (TRIZ systematyzuje i ukierunkowuje analizę sprzeczności; nigdy nie nadaje uprawnień wykonania ani merge'u).
 
 ## HOME vs ADOPT (macierz granic)
 
@@ -42,7 +42,7 @@ PYTHONPATH=src python3 -m triz_standard lookup --improve 14 --worsen 1
 # 2. Rozdzielenie sprzeczności fizycznej (np. tryb dev vs prod)
 PYTHONPATH=src python3 -m triz_standard separate --dimension upon_condition
 
-# 3. Walidacja wszystkich 9 przypadków pilotażowych (textbook + maskservice + autonomia)
+# 3. Walidacja wszystkich 10 przypadków pilotażowych (textbook + maskservice + autonomia)
 PYTHONPATH=src python3 -m triz_standard validate-catalog examples/pilot-catalog.json
 
 # 4. Wygenerowanie raportu Markdown + Mermaid z jednego przypadku
@@ -50,11 +50,15 @@ PYTHONPATH=src python3 -m triz_standard render-markdown examples/case-01-maskser
 
 # 5. Wygenerowanie szkicu ticketa Planfile (advisory argv + opis Mostu TRIZ)
 PYTHONPATH=src python3 -m triz_standard export-planfile-draft examples/case-04-maskservice-domains-qualification-drift.json
+
+# 6. Mostowanie limitu NoLimits / sygnału UriBus / objawu Maskservice na Most TRIZ
+PYTHONPATH=src python3 -m triz_standard bridge-signal --code LIM-WORKTREE-004
+PYTHONPATH=src python3 -m triz_standard list-signals --category nolimits
 ```
 
 ---
 
-## Pilotaż: 9 zwalidowanych przypadków (`examples/pilot-catalog.json`)
+## Pilotaż: 10 zwalidowanych przypadków (`examples/pilot-catalog.json`)
 
 | ID | Domena / Repo | Sprzeczność (`+ : -`) | Wskazania macierzy | Status |
 | --- | --- | --- | --- | --- |
@@ -66,7 +70,8 @@ PYTHONPATH=src python3 -m triz_standard export-planfile-draft examples/case-04-m
 | `triz-05-autonomy-fleet-stale-leases-timeout` | `subactor/coding-agent`, `uri-pot/uritask` | `39:27` Produktywność vs Niezawodność (`<30 s`) | `[1, 35, 10, 38]` + `in_space` | `verified` |
 | `triz-06-autonomy-tellmesh-strict-csp-vs-interactive-ui` | `tellmesh/tellmesh-com` (`PR #214`) | `33:27` Łatwość obsługi vs Niezawodność CSP | `[17, 27, 8, 40]` + `in_space` | `verified` |
 | `triz-07-autonomy-coding-agent-reconciler-worktree-blindness` | `subactor/coding-agent` (`PR #461`) | `28:36` Dokładność vs Złożoność | `[26, 24, 32, 28]` + `in_space` | `verified` |
-| `triz-08-autonomy-willman-observation-awaiting-rule-backlog` | `heyasa/willman` (`505 awaiting_rule`) | `38:27` Automatyzacja vs Niezawodność | `[11, 27, 32]` + `upon_condition` | `proposed` |
+| `triz-08-autonomy-willman-observation-awaiting-rule-backlog` | `heyasa/willman` (`dec_a7dc62df06f53e79`) | `38:27` Automatyzacja vs Niezawodność | `[11, 27, 32]` + `upon_condition` | `verified` |
+| `triz-09-autonomy-coding-agent-orphan-project-jobs` | `subactor/platform` (`willman-project-jobs`) | `39:27` Produktywność vs Niezawodność | `[1, 35, 10, 38]` + `upon_condition` | `proposed` |
 
 ---
 

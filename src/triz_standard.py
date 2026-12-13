@@ -14,6 +14,8 @@ DATA_DIR = PACKAGE_ROOT / "data"
 
 CASE_SCHEMA = "wellmanifest.triz/case/v1"
 CATALOG_SCHEMA = "wellmanifest.triz/pilot-catalog/v1"
+FAILURE_BRIDGE_SCHEMA = "wellmanifest.triz/failure-bridge/v1"
+SIGNAL_BRIDGE_RESULT_SCHEMA = "wellmanifest.triz/signal-bridge/v1"
 CASE_ID_RE = re.compile(r"^triz-[a-z0-9-]+$")
 DOMAINS = {"textbook", "maskservice", "autonomy", "governance", "ux"}
 TRACKS = {"textbook", "maskservice", "autonomy"}
@@ -47,6 +49,11 @@ def load_principles() -> dict[int, dict[str, Any]]:
 @lru_cache(maxsize=1)
 def load_matrix() -> dict[str, Any]:
     return _read_json(DATA_DIR / "contradiction_matrix.json")
+
+
+@lru_cache(maxsize=1)
+def load_failure_bridge() -> dict[str, Any]:
+    return _read_json(DATA_DIR / "failure_bridge.json")
 
 
 def _finding(code: str, message: str, path: str = "$") -> dict[str, str]:
@@ -472,6 +479,68 @@ def export_planfile_draft(case_doc: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _normalize_signal_key(value: str) -> str:
+    return re.sub(r"[^A-Z0-9]+", "_", value.strip().upper()).strip("_")
+
+
+def list_signals(category: str | None = None) -> list[dict[str, Any]]:
+    """Return canonical failure bridge entries, optionally filtered by category."""
+    bridge = load_failure_bridge()
+    signals: dict[str, Any] = bridge.get("signals", {})
+    items: list[dict[str, Any]] = []
+    for code, entry in signals.items():
+        if category and entry.get("category") != category:
+            continue
+        items.append({
+            "code": code,
+            "category": entry["category"],
+            "title": entry["title"],
+            "improving_parameter": entry["improving_parameter"],
+            "worsening_parameter": entry["worsening_parameter"],
+            "separation_dimension": entry["separation_dimension"],
+            "recommended_lane": entry["recommended_lane"],
+            "remediation_ref": entry["remediation_ref"],
+            "related_pilots": list(entry.get("related_pilots", [])),
+        })
+    return items
+
+
+def bridge_signal(code: str) -> dict[str, Any]:
+    """Map an operational limit or failure code to Most TRIZ matrix and separation guidance."""
+    if not isinstance(code, str) or not code.strip():
+        raise ValueError("signal code must be a non-blank string")
+    bridge = load_failure_bridge()
+    signals: dict[str, Any] = bridge.get("signals", {})
+    norm_target = _normalize_signal_key(code)
+    matched_code: str | None = None
+    for candidate in signals:
+        if _normalize_signal_key(candidate) == norm_target:
+            matched_code = candidate
+            break
+    if matched_code is None:
+        raise ValueError(f"unknown failure signal {code!r}")
+
+    entry = signals[matched_code]
+    matrix_lookup = lookup_contradiction(
+        int(entry["improving_parameter"]),
+        int(entry["worsening_parameter"]),
+    )
+    separation = recommend_separation(str(entry["separation_dimension"]))
+    return {
+        "schema": SIGNAL_BRIDGE_RESULT_SCHEMA,
+        "code": matched_code,
+        "category": entry["category"],
+        "title": entry["title"],
+        "recommended_lane": entry["recommended_lane"],
+        "remediation_ref": entry["remediation_ref"],
+        "summary": entry["summary"],
+        "related_pilots": list(entry.get("related_pilots", [])),
+        "matrix_lookup": matrix_lookup,
+        "physical_separation": separation,
+        "authority": "ADVISORY",
+    }
+
+
 def _cli(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="WellManifest TRIZ Most TRIZ validator and lookup CLI")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -497,6 +566,12 @@ def _cli(argv: list[str] | None = None) -> int:
 
     sub.add_parser("list-parameters", help="List all 39 canonical engineering parameters")
     sub.add_parser("list-principles", help="List all 40 canonical inventive principles")
+
+    p_sig = sub.add_parser("bridge-signal", help="Bridge a NoLimits/UriBus/Maskservice signal to Most TRIZ guidance")
+    p_sig.add_argument("--code", required=True, help="Signal or limit code (e.g., LIM-WORKTREE-004)")
+
+    p_lsig = sub.add_parser("list-signals", help="List failure bridge signal mappings")
+    p_lsig.add_argument("--category", choices=("nolimits", "autonomy", "maskservice"), default=None)
 
     args = parser.parse_args(argv)
 
@@ -552,6 +627,17 @@ def _cli(argv: list[str] | None = None) -> int:
             print(json.dumps({"valid": False, "findings": findings}, indent=2, ensure_ascii=False), file=sys.stderr)
             return 1
         print(json.dumps(export_planfile_draft(doc), indent=2, ensure_ascii=False))
+        return 0
+    if args.command == "bridge-signal":
+        try:
+            res = bridge_signal(args.code)
+        except ValueError as exc:
+            print(json.dumps({"ok": False, "error": str(exc)}, indent=2, ensure_ascii=False), file=sys.stderr)
+            return 1
+        print(json.dumps(res, indent=2, ensure_ascii=False))
+        return 0
+    if args.command == "list-signals":
+        print(json.dumps(list_signals(args.category), indent=2, ensure_ascii=False))
         return 0
     return 2
 

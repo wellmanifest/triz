@@ -1,6 +1,6 @@
 {
   "schema": "wellmanifest.triz/pilot-catalog/v1",
-  "version": "0.1.0",
+  "version": "0.4.0",
   "authority": "ADVISORY",
   "cases": [
     {
@@ -64,6 +64,13 @@
       "track": "autonomy",
       "repository": "heyasa/willman",
       "case_path": "examples/case-08-autonomy-willman-observation-awaiting-rule-backlog.json",
+      "status": "verified"
+    },
+    {
+      "id": "triz-09-autonomy-coding-agent-orphan-project-jobs",
+      "track": "autonomy",
+      "repository": "subactor/platform",
+      "case_path": "examples/case-09-autonomy-coding-agent-orphan-project-jobs.json",
       "status": "proposed"
     }
   ]

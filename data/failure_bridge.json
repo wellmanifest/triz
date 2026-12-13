@@ -1,0 +1,247 @@
+{
+  "schema": "wellmanifest.triz/failure-bridge/v1",
+  "version": "0.4.0",
+  "authority": "ADVISORY",
+  "description": "Maps operational limits (wellmanifest/nolimits), UriBus/autonomy failure signals, and Maskservice runtime symptoms to canonical Most TRIZ contradiction-matrix cells and physical separation dimensions.",
+  "signals": {
+    "LIM-STORAGE-001": {
+      "category": "nolimits",
+      "title": "Storage exhaustion (< 10 GB free or ENOSPC)",
+      "improving_parameter": 26,
+      "worsening_parameter": 27,
+      "separation_dimension": "between_whole_and_parts",
+      "recommended_lane": "deterministic_repair",
+      "remediation_ref": "semcod/fixos: fixos cleanup --threshold-gb 10 && fixos quick",
+      "summary": "Separate disposable build/container caches (parts) from protected workspace data and volumes (whole) instead of halting sprints or risking live state.",
+      "related_pilots": []
+    },
+    "LIM-TEST-002": {
+      "category": "nolimits",
+      "title": "Test suite bloat or slow verification (> 5 min or > 1,000 tests)",
+      "improving_parameter": 9,
+      "worsening_parameter": 27,
+      "separation_dimension": "in_time",
+      "recommended_lane": "deterministic_repair",
+      "remediation_ref": "semcod/testless: testless scan / testless planfiles",
+      "summary": "Run subsystem-scoped verification on every commit and defer full regression suites to merge/periodic verification (separation in time).",
+      "related_pilots": []
+    },
+    "LIM-MERGE-003": {
+      "category": "nolimits",
+      "title": "Merge pipeline lock awaiting independent verification/publication",
+      "improving_parameter": 39,
+      "worsening_parameter": 27,
+      "separation_dimension": "in_space",
+      "recommended_lane": "autonomy_gate",
+      "remediation_ref": "wellmanifest/merge: OneDev local-verify + independent Validator",
+      "summary": "Separate coding-agent execution space from independent Validator verification/merge space without weakening branch protection.",
+      "related_pilots": [
+        "triz-05-autonomy-fleet-stale-leases-timeout"
+      ]
+    },
+    "LIM-WORKTREE-004": {
+      "category": "nolimits",
+      "title": "Dirty primary checkout or branch collision",
+      "improving_parameter": 28,
+      "worsening_parameter": 36,
+      "separation_dimension": "in_space",
+      "recommended_lane": "deterministic_repair",
+      "remediation_ref": "wellmanifest/worktrees: allocate <primary>/.worktrees/ticket-NNN--desc",
+      "summary": "Isolate each ticket in its own worktree directory (separation in space) instead of mutating or blocking a dirty primary checkout.",
+      "related_pilots": [
+        "triz-07-autonomy-coding-agent-reconciler-worktree-blindness",
+        "triz-05-autonomy-fleet-stale-leases-timeout"
+      ]
+    },
+    "LIM-DEPENDENCY-005": {
+      "category": "nolimits",
+      "title": "Dependency drift or virtualenv mismatch",
+      "improving_parameter": 35,
+      "worsening_parameter": 27,
+      "separation_dimension": "upon_condition",
+      "recommended_lane": "deterministic_repair",
+      "remediation_ref": "semcod/pactfix / uv + repo-pinned .venv/bin/python",
+      "summary": "Bind runtime execution conditionally to the target repository's pinned virtualenv and lockfile rather than host-global Python state.",
+      "related_pilots": [
+        "triz-04-maskservice-domains-qualification-drift"
+      ]
+    },
+    "LIM-RESOURCE-006": {
+      "category": "nolimits",
+      "title": "CPU/RAM starvation or orphaned test daemons",
+      "improving_parameter": 39,
+      "worsening_parameter": 19,
+      "separation_dimension": "in_time",
+      "recommended_lane": "deterministic_repair",
+      "remediation_ref": "wellmanifest/hostguard + fixos process pruning",
+      "summary": "Expire and terminate orphaned background test processes while protecting interactive IDE windows and primary checkouts.",
+      "related_pilots": []
+    },
+    "LIM-CONTEXT-007": {
+      "category": "nolimits",
+      "title": "LLM context window overflow (> 80% budget)",
+      "improving_parameter": 39,
+      "worsening_parameter": 24,
+      "separation_dimension": "between_whole_and_parts",
+      "recommended_lane": "code_repair",
+      "remediation_ref": "semcod/code2llm AST distillation + bounded subagent slices",
+      "summary": "Decompose codebase understanding into structural AST outlines and bounded subagent slices without losing cross-file fidelity.",
+      "related_pilots": []
+    },
+    "LIM-FLAKY-008": {
+      "category": "nolimits",
+      "title": "Intermittent non-deterministic test failures",
+      "improving_parameter": 27,
+      "worsening_parameter": 25,
+      "separation_dimension": "upon_condition",
+      "recommended_lane": "code_repair",
+      "remediation_ref": "semcod/testwins quarantine + dedicated bug ticket",
+      "summary": "Quarantine flaky signals deterministically into tracked bug tickets instead of stalling unrelated merges or mutating acceptance criteria.",
+      "related_pilots": []
+    },
+    "LIM-GOVERNANCE-009": {
+      "category": "nolimits",
+      "title": "Governance gate rejection (lease/scope mismatch)",
+      "improving_parameter": 35,
+      "worsening_parameter": 36,
+      "separation_dimension": "in_space",
+      "recommended_lane": "autonomy_gate",
+      "remediation_ref": "wellmanifest/new-project bounded scope amendment + controller reconcile",
+      "summary": "Reconcile exact ticket scope and lease metadata cleanly with the controller instead of bypassing hooks or repeating failed allocations.",
+      "related_pilots": [
+        "triz-07-autonomy-coding-agent-reconciler-worktree-blindness",
+        "triz-05-autonomy-fleet-stale-leases-timeout"
+      ]
+    },
+    "LIM-COST-010": {
+      "category": "nolimits",
+      "title": "API quota exhaustion or LLM budget cap (HTTP 429)",
+      "improving_parameter": 19,
+      "worsening_parameter": 27,
+      "separation_dimension": "upon_condition",
+      "recommended_lane": "deterministic_repair",
+      "remediation_ref": "semcod/costs report + swop provider rotation",
+      "summary": "Switch conditionally to cached/local probes or secondary providers under quota pressure while preserving strict verification reliability.",
+      "related_pilots": []
+    },
+    "URIBUS_AUTO_RESUME_BLOCKED": {
+      "category": "autonomy",
+      "title": "Autonomous repair blocked by missing operator consent / TellMesh grant",
+      "improving_parameter": 39,
+      "worsening_parameter": 27,
+      "separation_dimension": "in_space",
+      "recommended_lane": "human_gate_tellmesh",
+      "remediation_ref": "CoTutorial execution plan + TellMesh scoped tmrcpt1 grant + auto-resume",
+      "summary": "Route privileged/destructive side effects to scoped TellMesh human grants while auto-resuming pre-verified recovery steps locally.",
+      "related_pilots": [
+        "triz-08-autonomy-willman-observation-awaiting-rule-backlog",
+        "triz-05-autonomy-fleet-stale-leases-timeout"
+      ]
+    },
+    "LEASE_EXPIRED_FLOOD": {
+      "category": "autonomy",
+      "title": "Hundreds of expired no-worktree leases blocking registry-reconcile",
+      "improving_parameter": 39,
+      "worsening_parameter": 27,
+      "separation_dimension": "in_space",
+      "recommended_lane": "human_gate_tellmesh",
+      "remediation_ref": "Separate leases without physical worktrees from active worktree/PR leases under a scoped cleanup grant",
+      "summary": "Partition orphaned no-worktree leases from active delivery checkouts so cleanup does not destroy in-flight agent work.",
+      "related_pilots": [
+        "triz-05-autonomy-fleet-stale-leases-timeout",
+        "triz-07-autonomy-coding-agent-reconciler-worktree-blindness"
+      ]
+    },
+    "STALE_OBSERVATION_BACKLOG": {
+      "category": "autonomy",
+      "title": "Old awaiting_rule backlog starving active observation telemetry",
+      "improving_parameter": 38,
+      "worsening_parameter": 27,
+      "separation_dimension": "upon_condition",
+      "recommended_lane": "human_gate_tellmesh",
+      "remediation_ref": "Locked online backup + SHA-256 JSONL archive of >7d rows + VACUUM",
+      "summary": "Archive stale (>7d) awaiting_rule observations to immutable JSONL receipts while keeping recent 7d incidents in hot SQLite state.",
+      "related_pilots": [
+        "triz-08-autonomy-willman-observation-awaiting-rule-backlog"
+      ]
+    },
+    "CSP_VIOLATION": {
+      "category": "autonomy",
+      "title": "Strict Content-Security-Policy blocking interactive TellMesh/CoTutorial APIs",
+      "improving_parameter": 33,
+      "worsening_parameter": 27,
+      "separation_dimension": "in_space",
+      "recommended_lane": "code_repair",
+      "remediation_ref": "Declarative module scripts, explicit event listeners, and explicit connect-src origins",
+      "summary": "Eliminate inline handlers and widen only verified API origins in connect-src so strict CSP and rich UI coexist cleanly.",
+      "related_pilots": [
+        "triz-06-autonomy-tellmesh-strict-csp-vs-interactive-ui"
+      ]
+    },
+    "ORPHAN_PROJECT_JOBS": {
+      "category": "autonomy",
+      "title": "Orphaned intake-only directories triggering unreadable metadata warnings in retention sweeps",
+      "improving_parameter": 39,
+      "worsening_parameter": 27,
+      "separation_dimension": "upon_condition",
+      "recommended_lane": "code_repair",
+      "remediation_ref": "Classify intake-only/empty job directories separately from worker allocations with missing request.json",
+      "summary": "Separate legitimate incomplete/pre-allocation intake directories from genuine worker corruption rather than deleting live intakes or flooding alerts.",
+      "related_pilots": [
+        "triz-09-autonomy-coding-agent-orphan-project-jobs"
+      ]
+    },
+    "I2C_SPI_CONTENTION": {
+      "category": "maskservice",
+      "title": "UI refresh polling vs real-time embedded bus determinism (I2C/SPI)",
+      "improving_parameter": 9,
+      "worsening_parameter": 27,
+      "separation_dimension": "in_time",
+      "recommended_lane": "code_repair",
+      "remediation_ref": "Priority-queue / time-sliced telemetry snapshots outside critical control loops",
+      "summary": "Decouple human UI polling cadence from deterministic sensor/actuator bus timing via buffered snapshots.",
+      "related_pilots": [
+        "triz-01-maskservice-stacknet-ui-latency"
+      ]
+    },
+    "STALE_SENSOR_CACHE": {
+      "category": "maskservice",
+      "title": "Fast sensor telemetry vs trusted multi-point calibration state",
+      "improving_parameter": 28,
+      "worsening_parameter": 25,
+      "separation_dimension": "upon_condition",
+      "recommended_lane": "code_repair",
+      "remediation_ref": "Invalidate calibration cache conditionally on fingerprint/version/environmental drift",
+      "summary": "Serve low-latency calibrated values while invalidating immediately when hardware/calibration fingerprints drift.",
+      "related_pilots": [
+        "triz-02-maskservice-c2004-lp-calibration-cache"
+      ]
+    },
+    "FLASH_DEV_VS_PROD": {
+      "category": "maskservice",
+      "title": "Rapid developer firmware iteration vs mandatory production device-flash safety",
+      "improving_parameter": 39,
+      "worsening_parameter": 27,
+      "separation_dimension": "upon_condition",
+      "recommended_lane": "autonomy_gate",
+      "remediation_ref": "Rig SSOT lifecycle gating: zero pre-flash readouts in dev, exact-scope recovery gate in prod",
+      "summary": "Resolve speed vs safety conditionally by rig SSOT lifecycle rather than slow dev backups or unsafe prod shortcuts.",
+      "related_pilots": [
+        "triz-03-maskservice-firmware-flash-dev-vs-prod"
+      ]
+    },
+    "QUALIFICATION_DRIFT": {
+      "category": "maskservice",
+      "title": "Cross-repo protocol evolution causing offline contract/qualification drift",
+      "improving_parameter": 35,
+      "worsening_parameter": 27,
+      "separation_dimension": "between_whole_and_parts",
+      "recommended_lane": "human_gate_tellmesh",
+      "remediation_ref": "Pin exact validated upstream artifact SHA + re-run live hardware/telemetry smoke verification",
+      "summary": "Verify evolving upstream SDK contracts against live target telemetry endpoints before cutting deployment qualification.",
+      "related_pilots": [
+        "triz-04-maskservice-domains-qualification-drift"
+      ]
+    }
+  }
+}

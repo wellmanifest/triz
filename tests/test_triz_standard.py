@@ -15,7 +15,10 @@ sys.path.insert(0, str(SRC))
 
 from triz_standard import (  # noqa: E402
     SEPARATION_DIMENSIONS,
+    bridge_signal,
     export_planfile_draft,
+    list_signals,
+    load_failure_bridge,
     load_matrix,
     load_parameters,
     load_principles,
@@ -78,10 +81,10 @@ def test_physical_separation_dimensions() -> None:
         recommend_separation("invalid_dimension")
 
 
-def test_all_9_pilot_cases_and_catalog_pass() -> None:
+def test_all_10_pilot_cases_and_catalog_pass() -> None:
     catalog_path = ROOT / "examples" / "pilot-catalog.json"
     catalog = _read_json(catalog_path)
-    assert len(catalog["cases"]) == 9
+    assert len(catalog["cases"]) == 10
     assert validate_catalog(catalog, base_dir=ROOT) == []
 
     for entry in catalog["cases"]:
@@ -90,6 +93,36 @@ def test_all_9_pilot_cases_and_catalog_pass() -> None:
         rendered = render_markdown(case_doc)
         assert "```mermaid" in rendered
         assert case_doc["id"] in rendered
+
+
+def test_failure_bridge_and_signal_lookup() -> None:
+    bridge = load_failure_bridge()
+    signals = bridge["signals"]
+    assert len(signals) == 19
+    catalog_ids = {item["id"] for item in _read_json(ROOT / "examples" / "pilot-catalog.json")["cases"]}
+
+    nolimits_codes = [c for c in signals if c.startswith("LIM-")]
+    assert len(nolimits_codes) == 10
+
+    for code in signals:
+        mapped = bridge_signal(code)
+        assert mapped["schema"] == "wellmanifest.triz/signal-bridge/v1"
+        assert mapped["authority"] == "ADVISORY"
+        assert mapped["matrix_lookup"]["found_in_matrix"] is True
+        assert mapped["physical_separation"]["dimension"] in SEPARATION_DIMENSIONS
+        for pilot_id in mapped["related_pilots"]:
+            assert pilot_id in catalog_ids
+
+    normalized = bridge_signal("lim_worktree_004")
+    assert normalized["code"] == "LIM-WORKTREE-004"
+    assert normalized["matrix_lookup"]["key"] == "28:36"
+
+    assert len(list_signals("nolimits")) == 10
+    assert len(list_signals("autonomy")) == 5
+    assert len(list_signals("maskservice")) == 4
+
+    with pytest.raises(ValueError):
+        bridge_signal("UNKNOWN_SIGNAL_CODE")
 
 
 def test_fail_closed_negative_rules() -> None:
@@ -149,7 +182,7 @@ def test_cli_smoke(tmp_path: Path) -> None:
     assert r_cat.returncode == 0
     cat_out = json.loads(r_cat.stdout)
     assert cat_out["valid"] is True
-    assert cat_out["cases_count"] == 9
+    assert cat_out["cases_count"] == 10
 
     bad_file = tmp_path / "bad.json"
     bad = _read_json(ROOT / "examples" / "case-00-portable-table.json")
@@ -163,7 +196,7 @@ def test_cli_smoke(tmp_path: Path) -> None:
     assert json.loads(r_bad.stdout)["valid"] is False
 
     r_draft = subprocess.run(
-        [sys.executable, "-m", "triz_standard", "export-planfile-draft", "examples/case-08-autonomy-willman-observation-awaiting-rule-backlog.json"],
+        [sys.executable, "-m", "triz_standard", "export-planfile-draft", "examples/case-09-autonomy-coding-agent-orphan-project-jobs.json"],
         cwd=ROOT, env=env, capture_output=True, text=True, check=False,
     )
     assert r_draft.returncode == 0
@@ -171,8 +204,37 @@ def test_cli_smoke(tmp_path: Path) -> None:
     assert draft_out["schema"] == "wellmanifest.triz/planfile-draft/v1"
     assert draft_out["authority"] == "ADVISORY"
     assert draft_out["priority"] == "high"
-    assert "triz:38-27" in draft_out["labels"]
+    assert "triz:39-27" in draft_out["labels"]
     assert draft_out["command"][:3] == ["planfile", "ticket", "create"]
+
+    r_sig = subprocess.run(
+        [sys.executable, "-m", "triz_standard", "bridge-signal", "--code", "LIM-WORKTREE-004"],
+        cwd=ROOT, env=env, capture_output=True, text=True, check=False,
+    )
+    assert r_sig.returncode == 0
+    sig_out = json.loads(r_sig.stdout)
+    assert sig_out["code"] == "LIM-WORKTREE-004"
+    assert sig_out["matrix_lookup"]["found_in_matrix"] is True
+
+    r_sig_ms = subprocess.run(
+        [sys.executable, "-m", "triz_standard", "bridge-signal", "--code", "I2C_SPI_CONTENTION"],
+        cwd=ROOT, env=env, capture_output=True, text=True, check=False,
+    )
+    assert r_sig_ms.returncode == 0
+    assert json.loads(r_sig_ms.stdout)["matrix_lookup"]["key"] == "9:27"
+
+    r_sig_bad = subprocess.run(
+        [sys.executable, "-m", "triz_standard", "bridge-signal", "--code", "DOES_NOT_EXIST"],
+        cwd=ROOT, env=env, capture_output=True, text=True, check=False,
+    )
+    assert r_sig_bad.returncode == 1
+
+    r_lsig = subprocess.run(
+        [sys.executable, "-m", "triz_standard", "list-signals", "--category", "nolimits"],
+        cwd=ROOT, env=env, capture_output=True, text=True, check=False,
+    )
+    assert r_lsig.returncode == 0
+    assert len(json.loads(r_lsig.stdout)) == 10
 
     r_draft_bad = subprocess.run(
         [sys.executable, "-m", "triz_standard", "export-planfile-draft", str(bad_file)],
@@ -182,11 +244,11 @@ def test_cli_smoke(tmp_path: Path) -> None:
 
 
 def test_export_planfile_draft_fail_closed() -> None:
-    case_doc = _read_json(ROOT / "examples" / "case-04-maskservice-domains-qualification-drift.json")
+    case_doc = _read_json(ROOT / "examples" / "case-08-autonomy-willman-observation-awaiting-rule-backlog.json")
     draft = export_planfile_draft(case_doc)
-    assert draft["case_id"] == "triz-04-maskservice-domains-qualification-drift"
+    assert draft["case_id"] == "triz-08-autonomy-willman-observation-awaiting-rule-backlog"
     assert draft["priority"] == "normal"
-    assert "triz:35-27" in draft["labels"]
+    assert "triz:38-27" in draft["labels"]
     assert "--no-sync" in draft["command"]
 
     bad = copy.deepcopy(case_doc)

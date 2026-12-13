@@ -49,11 +49,13 @@
     }
   ],
   "selected_solution": {
-    "summary": "Przygotowany i zakolejkowany w TellMesh (dec_a7dc62df06f53e79) skrypt archive-stale-observation-incidents.sh: blokada cycle.lock, online backup SQLite, eksport 685 wierszy >7d do JSONL z sumą SHA-256, usunięcie wyłącznie zarchiwizowanych rekordów, VACUUM i weryfikacja willman-observation-autonomy.service.",
+    "summary": "Wykonano w ramach zgody TellMesh (dec_a7dc62df06f53e79) oraz automatycznego wznowienia uritask-tellmesh-auto-resume.service: blokada cycle.lock, online backup SQLite (568K), eksport 685 wierszy >7d do JSONL (614K), usunięcie wyłącznie zarchiwizowanych rekordów, VACUUM (581632 -> 49152 B) i weryfikacja observe (stale_gt_7d=0, 54 pozostałych wierszy).",
     "applied_principles": [11, 27, 32, 34],
     "artifacts": [
       "/home/tom/github/heyasa/willman/.subactor/recovery/archive-stale-observation-incidents.sh",
       "/home/tom/github/uri-pot/uritask/.subactor/recovery/cotutorial/ops-willman-archive-stale-incidents-20261213.json",
+      "/home/tom/github/uri-pot/uritask/.subactor/recovery/cotutorial/receipt-58dcdc606953.json",
+      "/home/tom/github/heyasa/willman/.subactor/recovery/autonomy-sqlite-archive-20261213/archived-stale-incidents.jsonl",
       "/home/tom/.local/state/subactor/willman-observation-autonomy/controller/autonomy.sqlite"
     ]
   },
@@ -63,18 +65,23 @@
       "bash /home/tom/github/heyasa/willman/.subactor/recovery/archive-stale-observation-incidents.sh apply-and-verify"
     ],
     "metrics": {
-      "total_rows": 739,
+      "total_rows_before": 739,
+      "total_rows_after": 54,
+      "archived_rows": 685,
       "verified_rows": 1,
       "active_within_7d": 53,
-      "stale_gt_7d": 685,
+      "stale_gt_7d_after": 0,
       "db_bytes_before": 581632,
-      "tellmesh_request_id": "dec_a7dc62df06f53e79"
+      "db_bytes_after": 49152,
+      "tellmesh_request_id": "dec_a7dc62df06f53e79",
+      "completed_at": "2026-12-13T19:27:50.834314+00:00"
     },
     "evidence_refs": [
-      "dec_a7dc62df06f53e79 (receipt-a593a16c4bbe.json)",
-      "willman-observation-autonomy controller/autonomy.sqlite (2026-12-13)"
+      "dec_a7dc62df06f53e79 (decided_by=info@prototypowanie.pl)",
+      "receipt-58dcdc606953.json (sha256:aa70657d0b2676d0b55dd86b506f1102bedcc545f938f17046d4221aeeabd9d4)",
+      "apply-and-verify stdoutSha256: adc3e2d9b56fb7a7365710bc71babbddd3e26e491dc063c47e39d2e3e43c6cad"
     ],
     "grants_authority": false
   },
-  "status": "proposed"
+  "status": "verified"
 }

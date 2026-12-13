@@ -1,14 +1,14 @@
-<!-- metafile: {"id": "triz-pilot-analysis", "kind": "analysis", "version": "0.1.0", "updated": "2026-12-13", "owner": "wellmanifest/triz", "authority": "ADVISORY"} -->
+<!-- metafile: {"id": "triz-pilot-analysis", "kind": "analysis", "version": "0.4.0", "updated": "2026-12-13", "owner": "wellmanifest/triz", "authority": "ADVISORY"} -->
 
 # Analiza pilotażowa TRIZ w projektach `maskservice/*` oraz bieżącej pętli autonomii
 
 ## 1. Cel i podstawa dowodowa
 
-Niniejsza analiza weryfikuje praktyczną użyteczność `wellmanifest/triz` na **8 rzeczywistych przypadkach inżynierskich** (oraz 1 przypadku referencyjnym ze stolikiem) obserwowanych w lokalnych repozytoriach `maskservice/*` i w bieżącej operacji autonomicznej (`2026-12-13`):
-- **6 przypadków zweryfikowanych historycznie/operacyjnie (`verified`)** — rozwiązania już zmerge'owane lub wykonane z zamkniętym read-backiem, zmapowane wstecz przez Most TRIZ w celu kalibracji wzorców.
-- **2 przypadki otwarte o wysokim priorytecie (`proposed`)** — gotowe do bezpośredniego wdrożenia jako kolejne pilotaże TRIZ na podstawie aktualnych blokad na hoście.
+Niniejsza analiza weryfikuje praktyczną użyteczność `wellmanifest/triz` na **9 rzeczywistych przypadkach inżynierskich** (oraz 1 przypadku referencyjnym ze stolikiem) obserwowanych w lokalnych repozytoriach `maskservice/*` i w bieżącej operacji autonomicznej (`2026-12-13`):
+- **8 przypadków zweryfikowanych historycznie/operacyjnie (`verified`)** — rozwiązania zmerge'owane lub wykonane na żywo przez bramkę CoTutorial + TellMesh z potwierdzonym stanem końcowym.
+- **1 otwarty przypadek projektowy (`proposed`, `triz-09`)** — gotowa specyfikacja advisory dla retencji osieroconych katalogów `willman-project-jobs/` w `subactor/platform`.
 
-Wszystkie 9 kart przypadków znajduje się w [`examples/pilot-catalog.json`](../../examples/pilot-catalog.json) i przechodzi walidację `triz_standard validate-catalog` z wynikiem `0` błędów.
+Wszystkie 10 kart przypadków znajduje się w [`examples/pilot-catalog.json`](../../examples/pilot-catalog.json) i przechodzi walidację `triz_standard validate-catalog` z wynikiem `0` błędów.
 
 ---
 
@@ -34,9 +34,22 @@ Wszystkie 9 kart przypadków znajduje się w [`examples/pilot-catalog.json`](../
 | **`triz-05`** | `subactor/coding-agent` + `uri-pot/uritask` (`dec_e6d492817b3bc934`) | `+39 Produktywność` vs `-27 Niezawodność` (`in_space`) | `#1` podział per repo, `#35` `ThreadPoolExecutor(max_workers=12)`, `#10` pre-filtr repozytoriów, `#38` rozliczanie odrzuceń checkera | **Zweryfikowany na żywo: `476 + 673 = 1 149` wygasłych lease'ów, `0` błędów repo, `tellmesh_consume.ok: true`** |
 | **`triz-06`** | `tellmesh/tellmesh-com` (`PR #214`, `0e4ed73` + `testwins` 0.4.2) | `+33 Łatwość obsługi` vs `-27 Niezawodność CSP` (`in_space`) | `#17` Single-Active-Panel + `TellmeshDataView`, `#27` bezpieczny DOM bez `innerHTML`, `#8` przeniesienie ciężaru na współdzielone moduły/`testwins`, `#40` kompozyt weryfikacji | **Zweryfikowany LIVE (`testwins` 0.4.2: `0` potwierdzonych błędów)** |
 | **`triz-07`** | `subactor/coding-agent` (`PR #461`, `ticket-403`, `9fbd8ab`) | `+28 Dokładność` vs `-36 Złożoność` (`in_space`) | `#26` izolowane worktree, `#24` `_filter_for_target_checkout` + `merged_pull_requests`, `#28` predykcja względem docelowego `--root` | **Zweryfikowany (`85 -> 1` rekordów w `registry-reconcile`)** |
-| **`triz-08`** | `heyasa/willman` (`autonomy.sqlite`, `685 >7d`) | `+38 Automatyzacja` vs `-27 Niezawodność` (`upon_condition`) | `#11` backup SQLite pod `cycle.lock`, `#27` okno 7d w bazie roboczej, `#32` czytelność 24h w `cycle.json`, `#34` archiwizacja JSONL + `VACUUM` (`dec_a7dc62df06f53e79`) | **Zakolejkowany pilotaż #2 (`observe: 685 >7d`, czeka w TellMesh `dec_a7dc62df06f53e79`)** |
+| **`triz-08`** | `heyasa/willman` (`autonomy.sqlite`, `dec_a7dc62df06f53e79`) | `+38 Automatyzacja` vs `-27 Niezawodność` (`upon_condition`) | `#11` backup SQLite pod `cycle.lock` (`568K`), `#27` okno 7d w bazie roboczej, `#32` czytelność 24h w `cycle.json`, `#34` archiwizacja JSONL (`614K`) + `VACUUM` | **Zweryfikowany LIVE (`739 -> 54` wiersze, `581632 -> 49152 B`, `stale_gt_7d: 0`, `receipt-58dcdc606953.json`)** |
+| **`triz-09`** | `subactor/platform` (`willman-project-jobs`) | `+39 Produktywność` vs `-27 Niezawodność` (`upon_condition`) | `#1` klasyfikacja `intake_only` / `empty` / `active_worker`, `#35` TTL progu klasyfikacji, `#10` pre-oznaczanie, `#34` retencja osieroconych intake | **Otwarty pilotaż #3 (`4 433 / 4 823` katalogów bez workera = `91.9%`, status `proposed`)** |
 
 ### Wnioski dla pętli autonomicznej
 1. **Zasada `#1` + `#38` (`ThreadPoolExecutor`) vs twardy limit 30 s CoTutorial:** w `triz-05` bezpośrednie zastosowanie mostu TRIZ zamieniło `TimeoutExpired` na bezbłędne zakończenie (`1 149` wygaszonych lease'ów przy `0` błędów repo i `375` zachowanych worktree).
 2. **Zasada `#24` (Pośrednik) jako rdzeń bezpieczeństwa:** niemal każda udana naprawa w stosie autonomicznym nie łamie twardych bramek (CSP, `change_lease_check.py`, `Validator`), lecz wprowadza wyspecjalizowanego pośrednika (`_filter_for_target_checkout`, `CoTutorial + TellMesh`, `evidence_root()`).
-3. **Pilotaż #2 zakolejkowany (`triz-08` w `heyasa/willman`):** z `739` wierszy w `autonomy.sqlite` aż `685` to nieaktywne zapisy starsze niż 7 dni (sięgające `2026-10-15`). Zgodnie z zasadą `#34` i `#11` skrypt `archive-stale-observation-incidents.sh` pod blokadą `cycle.lock` wykonuje online backup + eksport JSONL, usuwa wyłącznie zarchiwizowane rekordy `>7d` i kompaktuje bazę przez `VACUUM` po zgodzie `dec_a7dc62df06f53e79`.
+3. **Pilotaż #2 zweryfikowany na żywo (`triz-08` w `heyasa/willman`):** po zatwierdzeniu `dec_a7dc62df06f53e79` usługa `uritask-tellmesh-auto-resume.service` wykonała `archive-stale-observation-incidents.sh apply-and-verify` (`receipt-58dcdc606953.json`), archiwizując `685` rekordów `>7d` do JSONL i kompaktując bazę `autonomy.sqlite` z `739` wierszy (`581 632 B`) do `54` aktywnych wierszy (`49 152 B`, `stale_gt_7d = 0`).
+4. **Pilotaż #3 przygotowany jako advisory (`triz-09` w `subactor/platform`):** audyt `willman-project-jobs/` ujawnił `4 070` katalogów posiadających wyłącznie `intake/` oraz `363` całkowicie pustych z `4 823` łącznych katalogów (`91.9%`). Oddzielenie klasy `intake_only` od uszkodzonego `request.json` eliminuje szum `allocation_metadata_unreadable`.
+
+---
+
+## 4. Most `bridge-signal`: `wellmanifest/nolimits` + `UriBus` + `maskservice/*`
+
+Moduł `data/failure_bridge.json` oraz polecenie `triz_standard bridge-signal --code <CODE>` łączą:
+- wszystkie **10 limitów `wellmanifest/nolimits`** (`LIM-STORAGE-001`..`LIM-COST-010`),
+- **5 sygnałów operacyjnych autonomii/UriBus** (`URIBUS_AUTO_RESUME_BLOCKED`, `LEASE_EXPIRED_FLOOD`, `STALE_OBSERVATION_BACKLOG`, `CSP_VIOLATION`, `ORPHAN_PROJECT_JOBS`),
+- **4 objawy sprzętowo-wdrożeniowe `maskservice/*`** (`I2C_SPI_CONTENTION`, `STALE_SENSOR_CACHE`, `FLASH_DEV_VS_PROD`, `QUALIFICATION_DRIFT`).
+
+Każdy kod jest mapowany deterministycznie na parę `(improving_parameter, worsening_parameter)` w macierzy TRIZ, wymiar rozdzielenia fizycznego oraz zalecany pas naprawczy (`deterministic_repair`, `code_repair`, `autonomy_gate`, `human_gate_tellmesh`), zachowując status wyłącznie doradczy (`authority: "ADVISORY"`).

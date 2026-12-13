@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0 - 2026-12-13
+
+- Marked TRIZ Pilot #2 (`triz-08`, `heyasa/willman`) `verified` after live auto-resume execution of TellMesh grant `dec_a7dc62df06f53e79` (`receipt-58dcdc606953.json`): archived `685` stale `>7d` rows, shrinking `autonomy.sqlite` from `739` rows (`581,632` B) to `54` rows (`49,152` B, `stale_gt_7d: 0`).
+- Verified `subactor-host-doctor.service` clean (`problems: []`, leaving `0` active operational failed systemd user units).
+- Added `data/failure_bridge.json` (`wellmanifest.triz/failure-bridge/v1`), `bridge_signal()` / `list_signals()`, and CLI `bridge-signal` / `list-signals` mapping all 10 `wellmanifest/nolimits` limits (`LIM-STORAGE-001`..`LIM-COST-010`), 5 `UriBus`/autonomy signals, and 4 `maskservice/*` symptoms to Most TRIZ matrix cells and physical separations.
+- Added TRIZ Pilot #3 (`triz-09`, `subactor/platform` `proposed`, advisory only): audit of `/home/tom/.local/state/subactor/willman-project-jobs/` (`4,823` directories total, `4,070` `intake/`-only, `363` empty, `4,433` non-worker = `91.9%`).
+
 ## 0.3.0 - 2026-12-13
 
 - Marked TRIZ Pilot #1 (`triz-04`, `maskservice/domains`) `verified` after live execution of `dec_3765f0aaf5bcc448` (`ms-domains-check-59986e0576754156bab5dcd530b7b443`, `6 passed in 0.46s`, `sdk_pr: 236`, `76` SDK files verified).
