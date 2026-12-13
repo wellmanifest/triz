@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.0 - 2026-12-13
+
+- Added loopback-only live UriBus client helpers (`call_uribus`, `fetch_uribus_status`, `query_uribus_circuit_breaker`, `audit_uribus_blockers`, `publish_uribus_eval`) plus CLI `audit-uribus` and `publish-uribus` in `src/triz_standard.py`.
+- Expanded `data/failure_bridge.json` to `37` canonical rules and added dynamic `pr-\d+:` prefix stripping for live UriBus blocker reason codes (`SHS_SENSOR_FAILED`, `MISSING_IDLE_TAKEOVER_CONTROLLER`, `BLOCKED_CODE_CONFLICT`, `ONEDEV_FAILED`, `TRANSIENT_INFRA_FAILURE`, `CODING_EXECUTION_FAILED`, plus failure-class aliases `transient_infra`, `env_drift`, `state_corruption`). Audited `400` live UriBus blockers (`92.25%` failure-class coverage, `74.19%` reason-code coverage).
+- Added stdlib-only zero-LLM multi-tool enricher `src/triz_context.py` (`collect_code_context`, `select_guidance_mode`, `render_rich_agent_brief`) + CLI `enrich-context` gathering AST callees, external callers, covering tests, `git log -n 5`, ecosystem markers, and live UriBus negative memory.
+- Executed cross-ecosystem paired A/B benchmark across 5 repositories (`semcod/bottlenecks`, `semcod/archpat`, `autogrammar/doql`, `autogrammar/testql`, `uritime/urtlog` via `scripts/triz_ecosystem_ab.py`, `10/10` fixed, `0` smuggled helpers) and published the advisory summary live to UriBus (`uribus-plan-43cb722c555241c8` / `uribus-log-43cb722c555241c8`). Full report in `docs/analysis/ecosystem-uribus-impact-20261213.md`.
+
 ## 0.5.0 - 2026-12-13
 
 - Audited live `/home/tom/.local/state/subactor/willman-observation-autonomy/controller/autonomy.sqlite` (`54` active rows / `16` raw distinct codes): uncovered `0/54 (0.0%)` baseline mapping in `v0.4.0` and expanded `data/failure_bridge.json` to `31` canonical rules + vendor aliases (`FIXOS-*`, `HOST_*`, `LEASE-EXPIRED`, `GOV-*`, `CC_OVER_LIMIT`), raising live coverage to `54/54 (100.0%)`.

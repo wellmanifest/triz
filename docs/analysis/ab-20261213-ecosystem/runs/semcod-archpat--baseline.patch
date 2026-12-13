@@ -1,0 +1,186 @@
+diff --git a/src/archpat/temporal_adapter.py b/src/archpat/temporal_adapter.py
+index ca65ca5..04edcb3 100644
+--- a/src/archpat/temporal_adapter.py
++++ b/src/archpat/temporal_adapter.py
+@@ -16,7 +16,7 @@ from .ir_v2 import (
+     ProvenanceRecord,
+     UritimeBinding,
+ )
+-from .models import Finding, Model
++from .models import Finding, Model, OperationSpec
+ 
+ 
+ class UrtResolution(Model):
+@@ -122,81 +122,111 @@ def _topo_sort_operations(op_ids: list[str], deps: dict[str, str | None]) -> tup
+     return ordered, missing_deps
+ 
+ 
+-def build_uritime_plan(
++def _select_temporal_operations(
+     ir: ArchitectureIRv2,
+-    resolutions: list[UrtResolution] | None = None,
+-) -> UritimePlanResult:
+-    """Build an ordered uritime plan from ArchitectureIRv2 while keeping phrase, anchor, timezone, and gaps."""
+-    res_map = {item.operation_id: item for item in (resolutions or [])}
++    res_map: dict[str, UrtResolution],
++) -> tuple[list[OperationSpec], dict[str, str | None]]:
+     temporal_ops = [op for op in ir.story.operations if op.temporal is not None or op.id in res_map]
+-    op_ids = [op.id for op in temporal_ops]
+     deps = {op.id: (res_map[op.id].after_operation_id if op.id in res_map else None) for op in temporal_ops}
+-    ordered_ids, topo_errors = _topo_sort_operations(op_ids, deps)
++    return temporal_ops, deps
++
++
++def _dependency_diagnostics(topo_errors: list[str]) -> list[Finding]:
++    return [
++        Finding(
++            severity="error",
++            code="TEMPORAL_DEPENDENCY_INVALID",
++            subject=err,
++            message=f"Invalid temporal dependency: {err}",
++        )
++        for err in topo_errors
++    ]
++
++
++def _step_temporal_fields(
++    op: OperationSpec,
++    res: UrtResolution | None,
++) -> tuple[str, str, str]:
++    temporal = op.temporal
++    if res is not None:
++        return res.phrase, res.timezone, res.resolution_status
++    if temporal is not None:
++        return temporal.text, temporal.timezone, temporal.resolution_status
++    return op.id, "Europe/Warsaw", "unresolved"
+ 
++
++def _build_uritime_step(idx: int, op: OperationSpec, res: UrtResolution | None) -> UritimePlanStep:
++    phrase, timezone, status = _step_temporal_fields(op, res)
++    return UritimePlanStep(
++        order_index=idx,
++        operation_id=op.id,
++        phrase=phrase,
++        anchor=res.anchor if res is not None else None,
++        timezone=timezone,
++        temporal_ref=res.temporal_ref if res is not None else None,
++        resolution_status=status,
++        after_operation_id=res.after_operation_id if res is not None else None,
++        resolved_at=res.resolved_at if res is not None else None,
++        deadline_at=res.deadline_at if res is not None else None,
++    )
++
++
++def _step_diagnostics(step: UritimePlanStep, res_map: dict[str, UrtResolution]) -> list[Finding]:
+     diagnostics: list[Finding] = []
+-    for err in topo_errors:
++    oid = step.operation_id
++    if step.resolution_status != "resolved":
+         diagnostics.append(
+-            Finding(severity="error", code="TEMPORAL_DEPENDENCY_INVALID", subject=err, message=f"Invalid temporal dependency: {err}")
++            Finding(
++                severity="warning",
++                code="TEMPORAL_UNRESOLVED",
++                subject=oid,
++                message=f"Operation '{oid}' temporal declaration '{step.phrase}' has status={step.resolution_status}.",
++            )
+         )
+-
+-    op_lookup = {op.id: op for op in temporal_ops}
+-    steps: list[UritimePlanStep] = []
+-    for idx, oid in enumerate(ordered_ids):
+-        op = op_lookup[oid]
+-        res = res_map.get(oid)
+-        phrase = res.phrase if res is not None else (op.temporal.text if op.temporal else oid)
+-        timezone = res.timezone if res is not None else (op.temporal.timezone if op.temporal else "Europe/Warsaw")
+-        status = res.resolution_status if res is not None else (op.temporal.resolution_status if op.temporal else "unresolved")
+-        anchor = res.anchor if res is not None else None
+-        tref = res.temporal_ref if res is not None else None
+-        resolved_at = res.resolved_at if res is not None else None
+-        deadline_at = res.deadline_at if res is not None else None
+-        after_id = res.after_operation_id if res is not None else None
+-
+-        if status != "resolved":
+-            diagnostics.append(
+-                Finding(
+-                    severity="warning",
+-                    code="TEMPORAL_UNRESOLVED",
+-                    subject=oid,
+-                    message=f"Operation '{oid}' temporal declaration '{phrase}' has status={status}.",
+-                )
++    if step.resolved_at and step.deadline_at and step.resolved_at > step.deadline_at:
++        diagnostics.append(
++            Finding(
++                severity="error",
++                code="TEMPORAL_DEADLINE_VIOLATION",
++                subject=oid,
++                message=(
++                    f"Resolved start time ({step.resolved_at.isoformat()}) "
++                    f"exceeds deadline ({step.deadline_at.isoformat()})."
++                ),
+             )
+-        if resolved_at and deadline_at and resolved_at > deadline_at:
++        )
++    after_id = step.after_operation_id
++    if after_id and after_id in res_map:
++        prev_res = res_map[after_id]
++        if prev_res.resolved_at and step.resolved_at and step.resolved_at < prev_res.resolved_at:
+             diagnostics.append(
+                 Finding(
+                     severity="error",
+-                    code="TEMPORAL_DEADLINE_VIOLATION",
+-                    subject=oid,
+-                    message=f"Resolved start time ({resolved_at.isoformat()}) exceeds deadline ({deadline_at.isoformat()}).",
++                    code="TEMPORAL_ORDER_CONFLICT",
++                    subject=f"{after_id}->{oid}",
++                    message=f"Operation '{oid}' resolved before dependency '{after_id}'.",
+                 )
+             )
+-        if after_id and after_id in res_map:
+-            prev_res = res_map[after_id]
+-            if prev_res.resolved_at and resolved_at and resolved_at < prev_res.resolved_at:
+-                diagnostics.append(
+-                    Finding(
+-                        severity="error",
+-                        code="TEMPORAL_ORDER_CONFLICT",
+-                        subject=f"{after_id}->{oid}",
+-                        message=f"Operation '{oid}' resolved before dependency '{after_id}'.",
+-                    )
+-                )
++    return diagnostics
+ 
+-        steps.append(
+-            UritimePlanStep(
+-                order_index=idx,
+-                operation_id=oid,
+-                phrase=phrase,
+-                anchor=anchor,
+-                timezone=timezone,
+-                temporal_ref=tref,
+-                resolution_status=status,
+-                after_operation_id=after_id,
+-                resolved_at=resolved_at,
+-                deadline_at=deadline_at,
+-            )
+-        )
++
++def build_uritime_plan(
++    ir: ArchitectureIRv2,
++    resolutions: list[UrtResolution] | None = None,
++) -> UritimePlanResult:
++    """Build an ordered uritime plan from ArchitectureIRv2 while keeping phrase, anchor, timezone, and gaps."""
++    res_map = {item.operation_id: item for item in (resolutions or [])}
++    temporal_ops, deps = _select_temporal_operations(ir, res_map)
++    ordered_ids, topo_errors = _topo_sort_operations([op.id for op in temporal_ops], deps)
++
++    diagnostics = _dependency_diagnostics(topo_errors)
++    op_lookup = {op.id: op for op in temporal_ops}
++    steps: list[UritimePlanStep] = []
++    for idx, oid in enumerate(ordered_ids):
++        res = res_map.get(oid)
++        step = _build_uritime_step(idx, op_lookup[oid], res)
++        diagnostics.extend(_step_diagnostics(step, res_map))
++        steps.append(step)
+ 
+     valid = not any(item.severity == "error" for item in diagnostics)
+     return UritimePlanResult(story_id=ir.story.id, ordered_steps=steps, diagnostics=diagnostics, valid=valid)

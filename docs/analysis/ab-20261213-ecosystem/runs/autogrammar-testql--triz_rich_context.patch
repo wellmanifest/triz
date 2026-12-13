@@ -1,0 +1,109 @@
+diff --git a/testql/interpreter/_testtoon_parser.py b/testql/interpreter/_testtoon_parser.py
+index fda95d6..8e54ab0 100644
+--- a/testql/interpreter/_testtoon_parser.py
++++ b/testql/interpreter/_testtoon_parser.py
+@@ -409,6 +409,58 @@ def _expand_gui(section: ToonSection, lines: list[OqlLine], line_num: int) -> in
+     return line_num
+ 
+ 
++def _expand_flow_condition(row: dict, lines: list[OqlLine], line_num: int) -> tuple[bool, int]:
++    """Emit an ``IF <condition> THEN <action>`` line for condition/action rows.
++
++    Returns ``(handled, line_num)``; ``handled`` is True when the row carried
++    both ``condition`` and ``action`` keys and was therefore consumed here.
++    """
++    if 'condition' not in row or 'action' not in row:
++        return False, line_num
++    condition = str(row.get('condition') or '').strip()
++    action = str(row.get('action') or '').strip()
++    if condition and action:
++        args = f"{condition} THEN {action}"
++        raw = f"IF {args}"
++        lines.append(OqlLine(number=line_num, command="IF", args=args, raw=raw))
++        line_num += 1
++    return True, line_num
++
++
++def _normalize_flow_target(target) -> object:
++    """Normalize list/selector-style targets to a canonical bracket form."""
++    if isinstance(target, list):
++        if len(target) == 1:
++            return f"[{target[0]}]"
++        return f"[{', '.join(str(x) for x in target)}]"
++    if isinstance(target, str) and target.startswith(('["', "['")) and target.endswith(('"]', "']")):
++        return f"[{target[2:-2]}]"
++    return target
++
++
++def _format_flow_extra(row: dict) -> str:
++    """Render the optional third-column argument for a FLOW row.
++
++    Prefers explicit ``value`` / ``text`` columns, falling back to the legacy
++    ``meta`` passthrough. ``-`` / null placeholders yield an empty string.
++    """
++    if 'value' in row or 'text' in row:
++        v = row.get('value') if 'value' in row else row.get('text')
++        if isinstance(v, dict):
++            pairs = ', '.join(f'"{k}": "{val}"' for k, val in v.items())
++            return f' {{{pairs}}}'
++        if v is not None and v != '' and v != '-' and str(v).lower() != 'null':
++            return f' "{v}"'
++        return ''
++    meta = row.get('meta')
++    if isinstance(meta, dict):
++        pairs = ', '.join(f'"{k}": "{v}"' for k, v in meta.items())
++        return f' {{{pairs}}}'
++    if meta and meta != '-' and str(meta).lower() != 'null':
++        return f' {meta}'
++    return ''
++
++
+ def _expand_flow(section: ToonSection, lines: list[OqlLine], line_num: int) -> int:
+     """Expand FLOW section → semantic commands (CLICK, INPUT, START_TEST, …).
+ 
+@@ -420,41 +472,12 @@ def _expand_flow(section: ToonSection, lines: list[OqlLine], line_num: int) -> i
+     still emit ``CLICK "selector"`` cleanly.
+     """
+     for row in section.rows:
+-        if 'condition' in row and 'action' in row:
+-            condition = str(row.get('condition') or '').strip()
+-            action = str(row.get('action') or '').strip()
+-            if condition and action:
+-                args = f"{condition} THEN {action}"
+-                raw = f"IF {args}"
+-                lines.append(OqlLine(number=line_num, command="IF", args=args, raw=raw))
+-                line_num += 1
++        handled, line_num = _expand_flow_condition(row, lines, line_num)
++        if handled:
+             continue
+         command = str(row.get('command', '')).upper()
+-        target = row.get('target', '')
+-        if isinstance(target, list):
+-            if len(target) == 1:
+-                target = f"[{target[0]}]"
+-            else:
+-                target = f"[{', '.join(str(x) for x in target)}]"
+-        elif isinstance(target, str) and target.startswith(('["', "['")) and target.endswith(('"]', "']")):
+-            target = f"[{target[2:-2]}]"
+-
+-        extra = ''
+-        # Prefer explicit value/text columns (typed text input)
+-        if 'value' in row or 'text' in row:
+-            v = row.get('value') if 'value' in row else row.get('text')
+-            if isinstance(v, dict):
+-                pairs = ', '.join(f'"{k}": "{val}"' for k, val in v.items())
+-                extra = f' {{{pairs}}}'
+-            elif v is not None and v != '' and v != '-' and str(v).lower() != 'null':
+-                extra = f' "{v}"'
+-        else:
+-            meta = row.get('meta')
+-            if isinstance(meta, dict):
+-                pairs = ', '.join(f'"{k}": "{v}"' for k, v in meta.items())
+-                extra = f' {{{pairs}}}'
+-            elif meta and meta != '-' and str(meta).lower() != 'null':
+-                extra = f' {meta}'
++        target = _normalize_flow_target(row.get('target', ''))
++        extra = _format_flow_extra(row)
+ 
+         args = f'"{target}"{extra}'
+         raw = f'{command} {args}'

@@ -1,0 +1,48 @@
+{
+  "task_id": "semcod-archpat",
+  "org": "semcod",
+  "repository": "semcod/archpat",
+  "ticket": "ECO-ARCHPAT-CC",
+  "rel_file": "src/archpat/temporal_adapter.py",
+  "function": "build_uritime_plan",
+  "arm": "baseline",
+  "agent_rc": 0,
+  "timed_out": false,
+  "duration_s": 62.268,
+  "target_cc_before": 33,
+  "target_cc_after": 7,
+  "file_max_cc_after": 14,
+  "smuggled_helpers": [],
+  "smuggled_count": 0,
+  "pytest": {
+    "returncode": 0,
+    "passed": true,
+    "passed_tests": 4,
+    "duration_s": 4.486,
+    "tail": "....                                                                     [100%]\n4 passed in 1.44s"
+  },
+  "touched_tests": [],
+  "files_changed": [
+    "src/archpat/temporal_adapter.py"
+  ],
+  "insertions": 92,
+  "deletions": 62,
+  "churn": 154,
+  "fixed": true,
+  "usage": {
+    "available": true,
+    "sessions": 1,
+    "session_ids": [
+      "ses_d8ef773adffeKHegQyzitgYqW6"
+    ],
+    "cost_usd": 0.010824,
+    "tokens": {
+      "input": 37342,
+      "output": 2562,
+      "reasoning": 4140,
+      "cache_read": 400384
+    }
+  },
+  "patch_path": "docs/analysis/ab-20261213-ecosystem/runs/semcod-archpat--baseline.patch",
+  "prompt_chars": 1089
+}

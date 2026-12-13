@@ -1,0 +1,48 @@
+{
+  "task_id": "autogrammar-testql",
+  "org": "autogrammar",
+  "repository": "autogrammar/testql",
+  "ticket": "ECO-TESTQL-CC",
+  "rel_file": "testql/interpreter/_testtoon_parser.py",
+  "function": "_expand_flow",
+  "arm": "baseline",
+  "agent_rc": 0,
+  "timed_out": false,
+  "duration_s": 45.133,
+  "target_cc_before": 28,
+  "target_cc_after": 2,
+  "file_max_cc_after": 17,
+  "smuggled_helpers": [],
+  "smuggled_count": 0,
+  "pytest": {
+    "returncode": 0,
+    "passed": true,
+    "passed_tests": 38,
+    "duration_s": 4.807,
+    "tail": "......................................                                   [100%]\n38 passed in 0.60s"
+  },
+  "touched_tests": [],
+  "files_changed": [
+    "testql/interpreter/_testtoon_parser.py"
+  ],
+  "insertions": 65,
+  "deletions": 40,
+  "churn": 105,
+  "fixed": true,
+  "usage": {
+    "available": true,
+    "sessions": 1,
+    "session_ids": [
+      "ses_d8ef34867ffebZPhgeyi3giZbB"
+    ],
+    "cost_usd": 0.009461,
+    "tokens": {
+      "input": 46443,
+      "output": 420,
+      "reasoning": 3132,
+      "cache_read": 121088
+    }
+  },
+  "patch_path": "docs/analysis/ab-20261213-ecosystem/runs/autogrammar-testql--baseline.patch",
+  "prompt_chars": 1130
+}

@@ -1,0 +1,37 @@
+Work only inside the current worktree directory. Do not commit, push, or modify files outside it.
+
+Ticket ECO-DOQL-CC (autogrammar/doql):
+Reduce cyclomatic complexity of `project_self_view` in `doql/digital_twin.py` from CC=25 to at most 15 by extracting cohesive helper functions without changing digital twin projection outputs.
+
+Target file: `doql/digital_twin.py`
+Target function: `project_self_view` (must achieve cyclomatic complexity <= 15, and avoid pushing complexity > 15 into any new/modified helper function).
+Verify before finishing:
+  /home/tom/.pyenv/versions/3.12.0/bin/python3 -c "import pathlib; from radon.complexity import cc_visit; bs=[b for b in cc_visit(pathlib.Path('doql/digital_twin.py').read_text()) if b.name=='project_self_view']; print([(b.name, b.complexity) for b in bs]); assert bs and bs[0].complexity <= 15"
+  PYTHONPATH=src:. /home/tom/.pyenv/versions/3.12.0/bin/python3 -m pytest -p no:wellmanifest_governance tests/test_digital_twin.py -q
+
+Do not modify test files. Reply exactly DONE when verification passes.
+
+## Most TRIZ Guidance (`CODE_COMPLEXITY_OVER_LIMIT` · Authority: `ADVISORY`)
+- **Contradiction (`34:36`):** improve `#34 Ease of repair` without worsening `#36 Device complexity`.
+- **IFR / Direction:** Decompose monolithic dispatch/audit functions into table-driven or cohesive single-purpose helpers without smuggling complexity into bloated sub-functions.
+- **Physical Separation (`between_whole_and_parts` — Separation between Whole and Parts):** Cały system posiada cechę A, podczas gdy pojedyncze części (lub poziom mikro) posiadają cechę przeciwną nie-A.
+- **Target:** `doql/digital_twin.py::project_self_view`
+- **Patent-Frequency Top Principles (consider in this exact order before editing):**
+  - `#35 Parameter changes`: Przełączenie parametru porównania kwalifikacji z `git HEAD` na hash powierzchni funkcjonalnej lub parametr `risk_tier`.
+  - `#1 Segmentation`: Podział monolitycznej funkcji o wysokim CC na małe helpery lub wsadowe partie repozytoriów równolegle.
+  - `#13 The other way round`: Zamiast uruchamiać pełną kwalifikację co 15 minut na każdym HEAD, wyzwalaj ją wyłącznie przy zmianie hasha obserwowanego pakietu lub zdarzeniu.
+  - `#11 Beforehand cushioning`: Circuit breaker (`max_failures=2` + eskalacja UriBus) w `tellmesh-resume-approved` oraz fail-closed braki w testach.
+- **Project Reality Hotspots:**
+  - `doql/digital_twin.py` (LOC=179, over_limit=1): `project_self_view` L112-L179: CC=25, `_safe_container` L28-L75: CC=9, `_safe_value` L78-L109: CC=8, `_sensitive` L23-L25: CC=2, `DigitalTwinAccessError` L12-L13: CC=1
+- **Structural Invariants:**
+  - Keep `project_self_view` and EVERY newly added or modified helper at CC <= 15 (no complexity smuggling).
+  - Do NOT refactor untouched pre-existing functions or alter test files.
+  - Verify exact suite preservation with: `PYTHONPATH=src:. /home/tom/.pyenv/versions/3.12.0/bin/python3 -m pytest -p no:wellmanifest_governance tests/test_digital_twin.py -q`.
+- **Recommended Autonomy Lane:** `code_repair` (`Extract cohesive single-purpose helpers (#1/#35) and preserve behavior via AST/test probes (#13)`)
+## Ecosystem & Execution Context (`triz_context` · `$0` static/telemetry)
+- **Callees inside `project_self_view`:** DigitalTwinAccessError, _safe_value, audit_sink, fullmatch, intersection, _sensitive
+- **External Callers in repo:** (none in src — local entrypoint or CLI)
+- **Covering Tests:** direct=(none); module=(none)
+- **Evidence Gaps:** cc_over_limit:project_self_view=25>15, no_direct_symbol_test_mention
+- **Recent File History (`git log -n 5`):** c34c4b3 refactor(digital-twin): split value coercion from _safe_value (#17) | 915215c fix(digital-twin): require AQL evidence and audited projection | 02cc889 feat: add authorized digital twin self views
+- **Ecosystem Contracts:** wellmanifest/new-project (.governance/manifest.json), semcod/code2llm (project/analysis.toon.yaml), python/pyproject.toml

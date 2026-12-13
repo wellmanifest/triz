@@ -1,0 +1,48 @@
+{
+  "task_id": "uritime-urtlog",
+  "org": "uritime",
+  "repository": "uritime/urtlog",
+  "ticket": "ECO-URTLOG-CC",
+  "rel_file": "src/urtlog/tellmesh_decisions.py",
+  "function": "grants_from_approved_decisions",
+  "arm": "triz_rich_context",
+  "agent_rc": 0,
+  "timed_out": false,
+  "duration_s": 49.042,
+  "target_cc_before": 56,
+  "target_cc_after": 13,
+  "file_max_cc_after": 14,
+  "smuggled_helpers": [],
+  "smuggled_count": 0,
+  "pytest": {
+    "returncode": 0,
+    "passed": true,
+    "passed_tests": 21,
+    "duration_s": 6.132,
+    "tail": ".....................                                                    [100%]\n21 passed in 5.90s"
+  },
+  "touched_tests": [],
+  "files_changed": [
+    "src/urtlog/tellmesh_decisions.py"
+  ],
+  "insertions": 141,
+  "deletions": 57,
+  "churn": 198,
+  "fixed": true,
+  "usage": {
+    "available": true,
+    "sessions": 1,
+    "session_ids": [
+      "ses_d8ef06c7affeGdH7CVZ6qCgUqL"
+    ],
+    "cost_usd": 0.013183,
+    "tokens": {
+      "input": 40664,
+      "output": 3341,
+      "reasoning": 7095,
+      "cache_read": 273920
+    }
+  },
+  "patch_path": "docs/analysis/ab-20261213-ecosystem/runs/uritime-urtlog--triz_rich_context.patch",
+  "prompt_chars": 4926
+}

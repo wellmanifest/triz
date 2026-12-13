@@ -1,0 +1,48 @@
+{
+  "task_id": "semcod-archpat",
+  "org": "semcod",
+  "repository": "semcod/archpat",
+  "ticket": "ECO-ARCHPAT-CC",
+  "rel_file": "src/archpat/temporal_adapter.py",
+  "function": "build_uritime_plan",
+  "arm": "triz_rich_context",
+  "agent_rc": 0,
+  "timed_out": false,
+  "duration_s": 63.749,
+  "target_cc_before": 33,
+  "target_cc_after": 12,
+  "file_max_cc_after": 14,
+  "smuggled_helpers": [],
+  "smuggled_count": 0,
+  "pytest": {
+    "returncode": 0,
+    "passed": true,
+    "passed_tests": 4,
+    "duration_s": 3.994,
+    "tail": "....                                                                     [100%]\n4 passed in 1.11s"
+  },
+  "touched_tests": [],
+  "files_changed": [
+    "src/archpat/temporal_adapter.py"
+  ],
+  "insertions": 116,
+  "deletions": 61,
+  "churn": 177,
+  "fixed": true,
+  "usage": {
+    "available": true,
+    "sessions": 1,
+    "session_ids": [
+      "ses_d8ef62961ffes9dG2tOSdSEnkM"
+    ],
+    "cost_usd": 0.008045,
+    "tokens": {
+      "input": 32947,
+      "output": 2654,
+      "reasoning": 1551,
+      "cache_read": 193280
+    }
+  },
+  "patch_path": "docs/analysis/ab-20261213-ecosystem/runs/semcod-archpat--triz_rich_context.patch",
+  "prompt_chars": 3985
+}

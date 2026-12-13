@@ -1,0 +1,38 @@
+Work only inside the current worktree directory. Do not commit, push, or modify files outside it.
+
+Ticket ECO-BOTTLENECKS-CC (semcod/bottlenecks):
+Reduce cyclomatic complexity of `analyze_metrics` in `src/bottlenecks/system.py` from CC=26 to at most 15 by extracting cohesive helper functions. Preserve exact Report fields, bottleneck types, severity thresholds, and CLI/architecture tests.
+
+Target file: `src/bottlenecks/system.py`
+Target function: `analyze_metrics` (must achieve cyclomatic complexity <= 15, and avoid pushing complexity > 15 into any new/modified helper function).
+Verify before finishing:
+  /home/tom/.pyenv/versions/3.12.0/bin/python3 -c "import pathlib; from radon.complexity import cc_visit; bs=[b for b in cc_visit(pathlib.Path('src/bottlenecks/system.py').read_text()) if b.name=='analyze_metrics']; print([(b.name, b.complexity) for b in bs]); assert bs and bs[0].complexity <= 15"
+  PYTHONPATH=src /home/tom/github/semcod/bottlenecks/.venv/bin/python -m pytest -p no:wellmanifest_governance tests/test_architecture.py tests/test_bottlenecks.py -q
+
+Do not modify test files. Reply exactly DONE when verification passes.
+
+## Most TRIZ Guidance (`CODE_COMPLEXITY_OVER_LIMIT` · Authority: `ADVISORY`)
+- **Contradiction (`34:36`):** improve `#34 Ease of repair` without worsening `#36 Device complexity`.
+- **IFR / Direction:** Decompose monolithic dispatch/audit functions into table-driven or cohesive single-purpose helpers without smuggling complexity into bloated sub-functions.
+- **Physical Separation (`between_whole_and_parts` — Separation between Whole and Parts):** Cały system posiada cechę A, podczas gdy pojedyncze części (lub poziom mikro) posiadają cechę przeciwną nie-A.
+- **Target:** `src/bottlenecks/system.py::analyze_metrics`
+- **Patent-Frequency Top Principles (consider in this exact order before editing):**
+  - `#35 Parameter changes`: Przełączenie parametru porównania kwalifikacji z `git HEAD` na hash powierzchni funkcjonalnej lub parametr `risk_tier`.
+  - `#1 Segmentation`: Podział monolitycznej funkcji o wysokim CC na małe helpery lub wsadowe partie repozytoriów równolegle.
+  - `#13 The other way round`: Zamiast uruchamiać pełną kwalifikację co 15 minut na każdym HEAD, wyzwalaj ją wyłącznie przy zmianie hasha obserwowanego pakietu lub zdarzeniu.
+  - `#11 Beforehand cushioning`: Circuit breaker (`max_failures=2` + eskalacja UriBus) w `tellmesh-resume-approved` oraz fail-closed braki w testach.
+- **Project Reality Hotspots:**
+  - `src/bottlenecks/system.py` (LOC=260, over_limit=1): `analyze_metrics` L190-L255: CC=26, `collect_metrics` L147-L180: CC=12, `_linux_pressure` L100-L122: CC=11, `_cpu_and_iowait` L34-L47: CC=6, `_meminfo` L50-L73: CC=6, `_read_proc_stat` L23-L31: CC=5, `_top_processes` L76-L83: CC=5, `_linux_scheduler` L86-L97: CC=5
+- **Structural Invariants:**
+  - Keep `analyze_metrics` and EVERY newly added or modified helper at CC <= 15 (no complexity smuggling).
+  - Do NOT refactor untouched pre-existing functions or alter test files.
+  - Verify exact suite preservation with: `PYTHONPATH=src /home/tom/github/semcod/bottlenecks/.venv/bin/python -m pytest -p no:wellmanifest_governance tests/test_architecture.py tests/test_bottlenecks.py -q`.
+- **Recommended Autonomy Lane:** `code_repair` (`Extract cohesive single-purpose helpers (#1/#35) and preserve behavior via AST/test probes (#13)`)
+## Ecosystem & Execution Context (`triz_context` · `$0` static/telemetry)
+- **Callees inside `analyze_metrics`:** Report, _ramp, Bottleneck
+- **External Callers in repo:** (none in src — local entrypoint or CLI)
+- **Covering Tests:** direct=(none); module=(none)
+- **Evidence Gaps:** cc_over_limit:analyze_metrics=26>15, no_direct_symbol_test_mention
+- **Recent File History (`git log -n 5`):** e36446a fix(system, ticket-005): sample active Linux swap traffic | 8574ea4 fix(system, ticket-005): distinguish Linux stalls from runnable load | 9d678f1 build(bottlenecks): improve commit messages
+- **UriBus Telemetry:** cb_tripped=False, streak=0, repo_failures_24h=0, fleet_failures_24h=400
+- **Ecosystem Contracts:** wellmanifest/new-project (.governance/manifest.json), python/pyproject.toml

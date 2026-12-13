@@ -1,0 +1,48 @@
+{
+  "task_id": "autogrammar-doql",
+  "org": "autogrammar",
+  "repository": "autogrammar/doql",
+  "ticket": "ECO-DOQL-CC",
+  "rel_file": "doql/digital_twin.py",
+  "function": "project_self_view",
+  "arm": "triz_rich_context",
+  "agent_rc": 0,
+  "timed_out": false,
+  "duration_s": 49.441,
+  "target_cc_before": 25,
+  "target_cc_after": 1,
+  "file_max_cc_after": 9,
+  "smuggled_helpers": [],
+  "smuggled_count": 0,
+  "pytest": {
+    "returncode": 0,
+    "passed": true,
+    "passed_tests": 6,
+    "duration_s": 2.356,
+    "tail": "......                                                                   [100%]\n6 passed in 0.32s"
+  },
+  "touched_tests": [],
+  "files_changed": [
+    "doql/digital_twin.py"
+  ],
+  "insertions": 104,
+  "deletions": 30,
+  "churn": 134,
+  "fixed": true,
+  "usage": {
+    "available": true,
+    "sessions": 1,
+    "session_ids": [
+      "ses_d8ef44e1bffeHnfE7w2Tpau2KY"
+    ],
+    "cost_usd": 0.010291,
+    "tokens": {
+      "input": 50196,
+      "output": 2676,
+      "reasoning": 1381,
+      "cache_read": 109056
+    }
+  },
+  "patch_path": "docs/analysis/ab-20261213-ecosystem/runs/autogrammar-doql--triz_rich_context.patch",
+  "prompt_chars": 3952
+}

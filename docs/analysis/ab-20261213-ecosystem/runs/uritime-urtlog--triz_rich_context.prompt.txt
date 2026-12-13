@@ -1,0 +1,38 @@
+Work only inside the current worktree directory. Do not commit, push, or modify files outside it.
+
+Ticket ECO-URTLOG-CC (uritime/urtlog):
+Reduce cyclomatic complexity of `grants_from_approved_decisions` in `src/urtlog/tellmesh_decisions.py` from CC=56 to at most 15 by extracting cohesive helper functions without altering TellMesh grant validation or decision contracts.
+
+Target file: `src/urtlog/tellmesh_decisions.py`
+Target function: `grants_from_approved_decisions` (must achieve cyclomatic complexity <= 15, and avoid pushing complexity > 15 into any new/modified helper function).
+Verify before finishing:
+  /home/tom/.pyenv/versions/3.12.0/bin/python3 -c "import pathlib; from radon.complexity import cc_visit; bs=[b for b in cc_visit(pathlib.Path('src/urtlog/tellmesh_decisions.py').read_text()) if b.name=='grants_from_approved_decisions']; print([(b.name, b.complexity) for b in bs]); assert bs and bs[0].complexity <= 15"
+  PYTHONPATH=src /home/tom/github/uritime/urtlog/.venv/bin/python -m pytest -p no:wellmanifest_governance tests/test_tellmesh_decisions.py tests/test_tellmesh_resources.py -q
+
+Do not modify test files. Reply exactly DONE when verification passes.
+
+## Most TRIZ Guidance (`CODE_COMPLEXITY_OVER_LIMIT` · Authority: `ADVISORY`)
+- **Contradiction (`34:36`):** improve `#34 Ease of repair` without worsening `#36 Device complexity`.
+- **IFR / Direction:** Decompose monolithic dispatch/audit functions into table-driven or cohesive single-purpose helpers without smuggling complexity into bloated sub-functions.
+- **Physical Separation (`between_whole_and_parts` — Separation between Whole and Parts):** Cały system posiada cechę A, podczas gdy pojedyncze części (lub poziom mikro) posiadają cechę przeciwną nie-A.
+- **Target:** `src/urtlog/tellmesh_decisions.py::grants_from_approved_decisions`
+- **Patent-Frequency Top Principles (consider in this exact order before editing):**
+  - `#35 Parameter changes`: Przełączenie parametru porównania kwalifikacji z `git HEAD` na hash powierzchni funkcjonalnej lub parametr `risk_tier`.
+  - `#1 Segmentation`: Podział monolitycznej funkcji o wysokim CC na małe helpery lub wsadowe partie repozytoriów równolegle.
+  - `#13 The other way round`: Zamiast uruchamiać pełną kwalifikację co 15 minut na każdym HEAD, wyzwalaj ją wyłącznie przy zmianie hasha obserwowanego pakietu lub zdarzeniu.
+  - `#11 Beforehand cushioning`: Circuit breaker (`max_failures=2` + eskalacja UriBus) w `tellmesh-resume-approved` oraz fail-closed braki w testach.
+- **Project Reality Hotspots:**
+  - `src/urtlog/tellmesh_decisions.py` (LOC=650, over_limit=1): `grants_from_approved_decisions` L430-L514: CC=56, `_request` L180-L213: CC=14, `validate_tellmesh_origin` L102-L122: CC=11, `escalate_permission_denial` L297-L371: CC=11, `_extract_revoked_receipt_id` L397-L416: CC=10, `request_decision` L215-L258: CC=8, `_sanitize_payload` L72-L88: CC=7, `TellMeshDecisionClient` L155-L280: CC=7
+- **Structural Invariants:**
+  - Keep `grants_from_approved_decisions` and EVERY newly added or modified helper at CC <= 15 (no complexity smuggling).
+  - Do NOT refactor untouched pre-existing functions or alter test files.
+  - Verify exact suite preservation with: `PYTHONPATH=src /home/tom/github/uritime/urtlog/.venv/bin/python -m pytest -p no:wellmanifest_governance tests/test_tellmesh_decisions.py tests/test_tellmesh_resources.py -q`.
+- **Recommended Autonomy Lane:** `code_repair` (`Extract cohesive single-purpose helpers (#1/#35) and preserve behavior via AST/test probes (#13)`)
+## Ecosystem & Execution Context (`triz_context` · `$0` static/telemetry)
+- **Callees inside `grants_from_approved_decisions`:** _parse_epoch, grants_from_tellmesh_routes, time, lower, verify_for_request, _is_supported_receipt_token, _allows_ambient_grant, _extract_receipt_principal_fallback, register_receipt
+- **External Callers in repo:** (none in src — local entrypoint or CLI)
+- **Covering Tests:** direct=(none); module=(none)
+- **Evidence Gaps:** cc_over_limit:grants_from_approved_decisions=56>15, no_direct_symbol_test_mention, uribus_repo_failures_24h:1
+- **Recent File History (`git log -n 5`):** ecc698e fix(tellmesh, ticket-165): decision requests send requested_by only when given; the UriBus caller made TellMesh reject them (subject_mismatch) | 872b08d fix(tellmesh, ticket-159): claim grant_available approvals and normalize verified_signed_grant in decisions sync | b48dbb6 fix(security): suppress redirects, isolate loopback proxies, and cap HTTP reads in urtlog clients (ticket-144) | fd2686b feat(uribus): standardize UriRun framework attach and TellMesh events sync (ticket-133) | ee6dbff feat(uribus): dedicated per-device read tokens for TellMesh resource sync (ticket-125)
+- **UriBus Telemetry:** cb_tripped=False, streak=0, repo_failures_24h=1, fleet_failures_24h=400
+- **Ecosystem Contracts:** wellmanifest/new-project (.governance/manifest.json), python/pyproject.toml

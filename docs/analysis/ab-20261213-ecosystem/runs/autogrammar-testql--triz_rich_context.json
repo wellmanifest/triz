@@ -1,0 +1,48 @@
+{
+  "task_id": "autogrammar-testql",
+  "org": "autogrammar",
+  "repository": "autogrammar/testql",
+  "ticket": "ECO-TESTQL-CC",
+  "rel_file": "testql/interpreter/_testtoon_parser.py",
+  "function": "_expand_flow",
+  "arm": "triz_rich_context",
+  "agent_rc": 0,
+  "timed_out": false,
+  "duration_s": 35.631,
+  "target_cc_before": 28,
+  "target_cc_after": 3,
+  "file_max_cc_after": 17,
+  "smuggled_helpers": [],
+  "smuggled_count": 0,
+  "pytest": {
+    "returncode": 0,
+    "passed": true,
+    "passed_tests": 38,
+    "duration_s": 3.936,
+    "tail": "......................................                                   [100%]\n38 passed in 0.56s"
+  },
+  "touched_tests": [],
+  "files_changed": [
+    "testql/interpreter/_testtoon_parser.py"
+  ],
+  "insertions": 56,
+  "deletions": 33,
+  "churn": 89,
+  "fixed": true,
+  "usage": {
+    "available": true,
+    "sessions": 1,
+    "session_ids": [
+      "ses_d8ef257e8ffezMr9TiRV1j4oJM"
+    ],
+    "cost_usd": 0.005973,
+    "tokens": {
+      "input": 25620,
+      "output": 472,
+      "reasoning": 2721,
+      "cache_read": 71424
+    }
+  },
+  "patch_path": "docs/analysis/ab-20261213-ecosystem/runs/autogrammar-testql--triz_rich_context.patch",
+  "prompt_chars": 4496
+}

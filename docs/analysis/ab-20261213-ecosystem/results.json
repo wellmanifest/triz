@@ -1,0 +1,571 @@
+{
+  "schema": "wellmanifest.triz/ecosystem-ab/v1",
+  "authority": "ADVISORY",
+  "recorded_at": "2026-12-13T20:20:28.410639+00:00",
+  "model": "openrouter/deepseek/deepseek-v4.1-flash-1017",
+  "tasks": [
+    "semcod-bottlenecks",
+    "semcod-archpat",
+    "autogrammar-doql",
+    "autogrammar-testql",
+    "uritime-urtlog"
+  ],
+  "arms": {
+    "baseline": {
+      "runs": 5,
+      "fixed": 5,
+      "fix_rate_pct": 100.0,
+      "smuggled_total": 0,
+      "avg_target_cc_after": 4.8,
+      "avg_duration_s": 51.85,
+      "avg_cost_usd": 0.009339,
+      "total_cost_usd": 0.046694,
+      "total_input_tokens": 187117,
+      "total_reasoning_tokens": 12826,
+      "avg_churn": 111.4
+    },
+    "triz_rich_context": {
+      "runs": 5,
+      "fixed": 5,
+      "fix_rate_pct": 100.0,
+      "smuggled_total": 0,
+      "avg_target_cc_after": 6.2,
+      "avg_duration_s": 48.14,
+      "avg_cost_usd": 0.009111,
+      "total_cost_usd": 0.045553,
+      "total_input_tokens": 180847,
+      "total_reasoning_tokens": 14127,
+      "avg_churn": 128.2
+    }
+  },
+  "delta_triz_vs_baseline": {
+    "delta_fixed": 0,
+    "delta_smuggled": 0,
+    "delta_avg_cc": 1.4,
+    "delta_duration_pct": -7.2,
+    "delta_cost_pct": -2.4,
+    "delta_churn_pct": 15.1
+  },
+  "records": [
+    {
+      "task_id": "semcod-bottlenecks",
+      "org": "semcod",
+      "repository": "semcod/bottlenecks",
+      "ticket": "ECO-BOTTLENECKS-CC",
+      "rel_file": "src/bottlenecks/system.py",
+      "function": "analyze_metrics",
+      "arm": "baseline",
+      "agent_rc": 0,
+      "timed_out": false,
+      "duration_s": 48.526,
+      "target_cc_before": 26,
+      "target_cc_after": 1,
+      "file_max_cc_after": 12,
+      "smuggled_helpers": [],
+      "smuggled_count": 0,
+      "pytest": {
+        "returncode": 0,
+        "passed": true,
+        "passed_tests": 50,
+        "duration_s": 2.936,
+        "tail": "..................................................                       [100%]\n50 passed in 1.95s"
+      },
+      "touched_tests": [],
+      "files_changed": [
+        "src/bottlenecks/system.py"
+      ],
+      "insertions": 44,
+      "deletions": 5,
+      "churn": 49,
+      "fixed": true,
+      "usage": {
+        "available": true,
+        "sessions": 1,
+        "session_ids": [
+          "ses_d8ef91c10ffel0VROuJKNOTni6"
+        ],
+        "cost_usd": 0.007451,
+        "tokens": {
+          "input": 29655,
+          "output": 3472,
+          "reasoning": 1045,
+          "cache_read": 97536
+        }
+      },
+      "patch_path": "docs/analysis/ab-20261213-ecosystem/runs/semcod-bottlenecks--baseline.patch",
+      "prompt_chars": 1146
+    },
+    {
+      "task_id": "semcod-bottlenecks",
+      "org": "semcod",
+      "repository": "semcod/bottlenecks",
+      "ticket": "ECO-BOTTLENECKS-CC",
+      "rel_file": "src/bottlenecks/system.py",
+      "function": "analyze_metrics",
+      "arm": "triz_rich_context",
+      "agent_rc": 0,
+      "timed_out": false,
+      "duration_s": 42.851,
+      "target_cc_before": 26,
+      "target_cc_after": 2,
+      "file_max_cc_after": 12,
+      "smuggled_helpers": [],
+      "smuggled_count": 0,
+      "pytest": {
+        "returncode": 0,
+        "passed": true,
+        "passed_tests": 50,
+        "duration_s": 1.842,
+        "tail": "..................................................                       [100%]\n50 passed in 1.46s"
+      },
+      "touched_tests": [],
+      "files_changed": [
+        "src/bottlenecks/system.py"
+      ],
+      "insertions": 37,
+      "deletions": 6,
+      "churn": 43,
+      "fixed": true,
+      "usage": {
+        "available": true,
+        "sessions": 1,
+        "session_ids": [
+          "ses_d8ef82b9bffes0jID7kKT4GCgm"
+        ],
+        "cost_usd": 0.008061,
+        "tokens": {
+          "input": 31420,
+          "output": 3517,
+          "reasoning": 1379,
+          "cache_read": 136704
+        }
+      },
+      "patch_path": "docs/analysis/ab-20261213-ecosystem/runs/semcod-bottlenecks--triz_rich_context.patch",
+      "prompt_chars": 4167
+    },
+    {
+      "task_id": "semcod-archpat",
+      "org": "semcod",
+      "repository": "semcod/archpat",
+      "ticket": "ECO-ARCHPAT-CC",
+      "rel_file": "src/archpat/temporal_adapter.py",
+      "function": "build_uritime_plan",
+      "arm": "baseline",
+      "agent_rc": 0,
+      "timed_out": false,
+      "duration_s": 62.268,
+      "target_cc_before": 33,
+      "target_cc_after": 7,
+      "file_max_cc_after": 14,
+      "smuggled_helpers": [],
+      "smuggled_count": 0,
+      "pytest": {
+        "returncode": 0,
+        "passed": true,
+        "passed_tests": 4,
+        "duration_s": 4.486,
+        "tail": "....                                                                     [100%]\n4 passed in 1.44s"
+      },
+      "touched_tests": [],
+      "files_changed": [
+        "src/archpat/temporal_adapter.py"
+      ],
+      "insertions": 92,
+      "deletions": 62,
+      "churn": 154,
+      "fixed": true,
+      "usage": {
+        "available": true,
+        "sessions": 1,
+        "session_ids": [
+          "ses_d8ef773adffeKHegQyzitgYqW6"
+        ],
+        "cost_usd": 0.010824,
+        "tokens": {
+          "input": 37342,
+          "output": 2562,
+          "reasoning": 4140,
+          "cache_read": 400384
+        }
+      },
+      "patch_path": "docs/analysis/ab-20261213-ecosystem/runs/semcod-archpat--baseline.patch",
+      "prompt_chars": 1089
+    },
+    {
+      "task_id": "semcod-archpat",
+      "org": "semcod",
+      "repository": "semcod/archpat",
+      "ticket": "ECO-ARCHPAT-CC",
+      "rel_file": "src/archpat/temporal_adapter.py",
+      "function": "build_uritime_plan",
+      "arm": "triz_rich_context",
+      "agent_rc": 0,
+      "timed_out": false,
+      "duration_s": 63.749,
+      "target_cc_before": 33,
+      "target_cc_after": 12,
+      "file_max_cc_after": 14,
+      "smuggled_helpers": [],
+      "smuggled_count": 0,
+      "pytest": {
+        "returncode": 0,
+        "passed": true,
+        "passed_tests": 4,
+        "duration_s": 3.994,
+        "tail": "....                                                                     [100%]\n4 passed in 1.11s"
+      },
+      "touched_tests": [],
+      "files_changed": [
+        "src/archpat/temporal_adapter.py"
+      ],
+      "insertions": 116,
+      "deletions": 61,
+      "churn": 177,
+      "fixed": true,
+      "usage": {
+        "available": true,
+        "sessions": 1,
+        "session_ids": [
+          "ses_d8ef62961ffes9dG2tOSdSEnkM"
+        ],
+        "cost_usd": 0.008045,
+        "tokens": {
+          "input": 32947,
+          "output": 2654,
+          "reasoning": 1551,
+          "cache_read": 193280
+        }
+      },
+      "patch_path": "docs/analysis/ab-20261213-ecosystem/runs/semcod-archpat--triz_rich_context.patch",
+      "prompt_chars": 3985
+    },
+    {
+      "task_id": "autogrammar-doql",
+      "org": "autogrammar",
+      "repository": "autogrammar/doql",
+      "ticket": "ECO-DOQL-CC",
+      "rel_file": "doql/digital_twin.py",
+      "function": "project_self_view",
+      "arm": "baseline",
+      "agent_rc": 0,
+      "timed_out": false,
+      "duration_s": 41.35,
+      "target_cc_before": 25,
+      "target_cc_after": 4,
+      "file_max_cc_after": 14,
+      "smuggled_helpers": [],
+      "smuggled_count": 0,
+      "pytest": {
+        "returncode": 0,
+        "passed": true,
+        "passed_tests": 6,
+        "duration_s": 2.304,
+        "tail": "......                                                                   [100%]\n6 passed in 0.25s"
+      },
+      "touched_tests": [],
+      "files_changed": [
+        "doql/digital_twin.py"
+      ],
+      "insertions": 41,
+      "deletions": 16,
+      "churn": 57,
+      "fixed": true,
+      "usage": {
+        "available": true,
+        "sessions": 1,
+        "session_ids": [
+          "ses_d8ef50bd6ffe6SjksCyxX1jdXZ"
+        ],
+        "cost_usd": 0.006855,
+        "tokens": {
+          "input": 28499,
+          "output": 1733,
+          "reasoning": 1842,
+          "cache_read": 144896
+        }
+      },
+      "patch_path": "docs/analysis/ab-20261213-ecosystem/runs/autogrammar-doql--baseline.patch",
+      "prompt_chars": 1048
+    },
+    {
+      "task_id": "autogrammar-doql",
+      "org": "autogrammar",
+      "repository": "autogrammar/doql",
+      "ticket": "ECO-DOQL-CC",
+      "rel_file": "doql/digital_twin.py",
+      "function": "project_self_view",
+      "arm": "triz_rich_context",
+      "agent_rc": 0,
+      "timed_out": false,
+      "duration_s": 49.441,
+      "target_cc_before": 25,
+      "target_cc_after": 1,
+      "file_max_cc_after": 9,
+      "smuggled_helpers": [],
+      "smuggled_count": 0,
+      "pytest": {
+        "returncode": 0,
+        "passed": true,
+        "passed_tests": 6,
+        "duration_s": 2.356,
+        "tail": "......                                                                   [100%]\n6 passed in 0.32s"
+      },
+      "touched_tests": [],
+      "files_changed": [
+        "doql/digital_twin.py"
+      ],
+      "insertions": 104,
+      "deletions": 30,
+      "churn": 134,
+      "fixed": true,
+      "usage": {
+        "available": true,
+        "sessions": 1,
+        "session_ids": [
+          "ses_d8ef44e1bffeHnfE7w2Tpau2KY"
+        ],
+        "cost_usd": 0.010291,
+        "tokens": {
+          "input": 50196,
+          "output": 2676,
+          "reasoning": 1381,
+          "cache_read": 109056
+        }
+      },
+      "patch_path": "docs/analysis/ab-20261213-ecosystem/runs/autogrammar-doql--triz_rich_context.patch",
+      "prompt_chars": 3952
+    },
+    {
+      "task_id": "autogrammar-testql",
+      "org": "autogrammar",
+      "repository": "autogrammar/testql",
+      "ticket": "ECO-TESTQL-CC",
+      "rel_file": "testql/interpreter/_testtoon_parser.py",
+      "function": "_expand_flow",
+      "arm": "baseline",
+      "agent_rc": 0,
+      "timed_out": false,
+      "duration_s": 45.133,
+      "target_cc_before": 28,
+      "target_cc_after": 2,
+      "file_max_cc_after": 17,
+      "smuggled_helpers": [],
+      "smuggled_count": 0,
+      "pytest": {
+        "returncode": 0,
+        "passed": true,
+        "passed_tests": 38,
+        "duration_s": 4.807,
+        "tail": "......................................                                   [100%]\n38 passed in 0.60s"
+      },
+      "touched_tests": [],
+      "files_changed": [
+        "testql/interpreter/_testtoon_parser.py"
+      ],
+      "insertions": 65,
+      "deletions": 40,
+      "churn": 105,
+      "fixed": true,
+      "usage": {
+        "available": true,
+        "sessions": 1,
+        "session_ids": [
+          "ses_d8ef34867ffebZPhgeyi3giZbB"
+        ],
+        "cost_usd": 0.009461,
+        "tokens": {
+          "input": 46443,
+          "output": 420,
+          "reasoning": 3132,
+          "cache_read": 121088
+        }
+      },
+      "patch_path": "docs/analysis/ab-20261213-ecosystem/runs/autogrammar-testql--baseline.patch",
+      "prompt_chars": 1130
+    },
+    {
+      "task_id": "autogrammar-testql",
+      "org": "autogrammar",
+      "repository": "autogrammar/testql",
+      "ticket": "ECO-TESTQL-CC",
+      "rel_file": "testql/interpreter/_testtoon_parser.py",
+      "function": "_expand_flow",
+      "arm": "triz_rich_context",
+      "agent_rc": 0,
+      "timed_out": false,
+      "duration_s": 35.631,
+      "target_cc_before": 28,
+      "target_cc_after": 3,
+      "file_max_cc_after": 17,
+      "smuggled_helpers": [],
+      "smuggled_count": 0,
+      "pytest": {
+        "returncode": 0,
+        "passed": true,
+        "passed_tests": 38,
+        "duration_s": 3.936,
+        "tail": "......................................                                   [100%]\n38 passed in 0.56s"
+      },
+      "touched_tests": [],
+      "files_changed": [
+        "testql/interpreter/_testtoon_parser.py"
+      ],
+      "insertions": 56,
+      "deletions": 33,
+      "churn": 89,
+      "fixed": true,
+      "usage": {
+        "available": true,
+        "sessions": 1,
+        "session_ids": [
+          "ses_d8ef257e8ffezMr9TiRV1j4oJM"
+        ],
+        "cost_usd": 0.005973,
+        "tokens": {
+          "input": 25620,
+          "output": 472,
+          "reasoning": 2721,
+          "cache_read": 71424
+        }
+      },
+      "patch_path": "docs/analysis/ab-20261213-ecosystem/runs/autogrammar-testql--triz_rich_context.patch",
+      "prompt_chars": 4496
+    },
+    {
+      "task_id": "uritime-urtlog",
+      "org": "uritime",
+      "repository": "uritime/urtlog",
+      "ticket": "ECO-URTLOG-CC",
+      "rel_file": "src/urtlog/tellmesh_decisions.py",
+      "function": "grants_from_approved_decisions",
+      "arm": "baseline",
+      "agent_rc": 0,
+      "timed_out": false,
+      "duration_s": 61.984,
+      "target_cc_before": 56,
+      "target_cc_after": 10,
+      "file_max_cc_after": 14,
+      "smuggled_helpers": [],
+      "smuggled_count": 0,
+      "pytest": {
+        "returncode": 0,
+        "passed": true,
+        "passed_tests": 21,
+        "duration_s": 6.489,
+        "tail": ".....................                                                    [100%]\n21 passed in 6.09s"
+      },
+      "touched_tests": [],
+      "files_changed": [
+        "src/urtlog/tellmesh_decisions.py"
+      ],
+      "insertions": 129,
+      "deletions": 63,
+      "churn": 192,
+      "fixed": true,
+      "usage": {
+        "available": true,
+        "sessions": 1,
+        "session_ids": [
+          "ses_d8ef19ff8ffeUx3BE8xvHIx5TB"
+        ],
+        "cost_usd": 0.012103,
+        "tokens": {
+          "input": 45178,
+          "output": 4719,
+          "reasoning": 2667,
+          "cache_read": 298240
+        }
+      },
+      "patch_path": "docs/analysis/ab-20261213-ecosystem/runs/uritime-urtlog--baseline.patch",
+      "prompt_chars": 1180
+    },
+    {
+      "task_id": "uritime-urtlog",
+      "org": "uritime",
+      "repository": "uritime/urtlog",
+      "ticket": "ECO-URTLOG-CC",
+      "rel_file": "src/urtlog/tellmesh_decisions.py",
+      "function": "grants_from_approved_decisions",
+      "arm": "triz_rich_context",
+      "agent_rc": 0,
+      "timed_out": false,
+      "duration_s": 49.042,
+      "target_cc_before": 56,
+      "target_cc_after": 13,
+      "file_max_cc_after": 14,
+      "smuggled_helpers": [],
+      "smuggled_count": 0,
+      "pytest": {
+        "returncode": 0,
+        "passed": true,
+        "passed_tests": 21,
+        "duration_s": 6.132,
+        "tail": ".....................                                                    [100%]\n21 passed in 5.90s"
+      },
+      "touched_tests": [],
+      "files_changed": [
+        "src/urtlog/tellmesh_decisions.py"
+      ],
+      "insertions": 141,
+      "deletions": 57,
+      "churn": 198,
+      "fixed": true,
+      "usage": {
+        "available": true,
+        "sessions": 1,
+        "session_ids": [
+          "ses_d8ef06c7affeGdH7CVZ6qCgUqL"
+        ],
+        "cost_usd": 0.013183,
+        "tokens": {
+          "input": 40664,
+          "output": 3341,
+          "reasoning": 7095,
+          "cache_read": 273920
+        }
+      },
+      "patch_path": "docs/analysis/ab-20261213-ecosystem/runs/uritime-urtlog--triz_rich_context.patch",
+      "prompt_chars": 4926
+    }
+  ],
+  "uribus_publish": {
+    "authority": "ADVISORY",
+    "plan_only": false,
+    "signal_code": "CODE_COMPLEXITY_OVER_LIMIT",
+    "matrix_key": "34:36",
+    "uribus": {
+      "actor": "service:triz",
+      "command_id": "43cb722c555241c88b8d17c15b8b99a5",
+      "log_event_id": "uribus-log-43cb722c555241c8",
+      "node": "urtlog-rest",
+      "ok": true,
+      "plan_event_id": "uribus-plan-43cb722c555241c8",
+      "replayed": false,
+      "result": {
+        "evaluation": {
+          "diagnosis_accurate": null,
+          "duration_ms": 499975.0,
+          "executor": "service:triz-advisory",
+          "failure_class": "none",
+          "failure_fingerprint": "",
+          "next_action": "complete",
+          "outcome": "succeeded",
+          "progress_delta": 5,
+          "reason_code": "CODE_COMPLEXITY_OVER_LIMIT",
+          "repository": "wellmanifest/triz",
+          "score": 95,
+          "state_clean": true,
+          "subject_event_id": "triz-12720c1b4e0c4401",
+          "target_urn": "urn:triz:benchmark:ecosystem-ab-20261213"
+        },
+        "event_id": "eval-d1456529d2c61b76aab8ef912a01d4b1",
+        "recorded": true
+      },
+      "schema": "uritime.uribus/v1",
+      "status": "succeeded",
+      "subject": "urt.default.log.eval.record",
+      "tenant": "default",
+      "uri": "proc://uribus/eval/record"
+    }
+  }
+}

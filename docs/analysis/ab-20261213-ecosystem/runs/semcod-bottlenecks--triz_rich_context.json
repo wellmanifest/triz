@@ -1,0 +1,48 @@
+{
+  "task_id": "semcod-bottlenecks",
+  "org": "semcod",
+  "repository": "semcod/bottlenecks",
+  "ticket": "ECO-BOTTLENECKS-CC",
+  "rel_file": "src/bottlenecks/system.py",
+  "function": "analyze_metrics",
+  "arm": "triz_rich_context",
+  "agent_rc": 0,
+  "timed_out": false,
+  "duration_s": 42.851,
+  "target_cc_before": 26,
+  "target_cc_after": 2,
+  "file_max_cc_after": 12,
+  "smuggled_helpers": [],
+  "smuggled_count": 0,
+  "pytest": {
+    "returncode": 0,
+    "passed": true,
+    "passed_tests": 50,
+    "duration_s": 1.842,
+    "tail": "..................................................                       [100%]\n50 passed in 1.46s"
+  },
+  "touched_tests": [],
+  "files_changed": [
+    "src/bottlenecks/system.py"
+  ],
+  "insertions": 37,
+  "deletions": 6,
+  "churn": 43,
+  "fixed": true,
+  "usage": {
+    "available": true,
+    "sessions": 1,
+    "session_ids": [
+      "ses_d8ef82b9bffes0jID7kKT4GCgm"
+    ],
+    "cost_usd": 0.008061,
+    "tokens": {
+      "input": 31420,
+      "output": 3517,
+      "reasoning": 1379,
+      "cache_read": 136704
+    }
+  },
+  "patch_path": "docs/analysis/ab-20261213-ecosystem/runs/semcod-bottlenecks--triz_rich_context.patch",
+  "prompt_chars": 4167
+}

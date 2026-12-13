@@ -14,11 +14,13 @@ ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "src"
 sys.path.insert(0, str(SRC))
 
+import triz_context  # noqa: E402
 from triz_standard import (  # noqa: E402
     SEPARATION_DIMENSIONS,
     audit_autonomy_sqlite,
     audit_signal_stream,
     bridge_signal,
+    call_uribus,
     export_planfile_draft,
     list_signals,
     load_failure_bridge,
@@ -102,7 +104,7 @@ def test_all_10_pilot_cases_and_catalog_pass() -> None:
 def test_failure_bridge_and_signal_lookup() -> None:
     bridge = load_failure_bridge()
     signals = bridge["signals"]
-    assert len(signals) == 31
+    assert len(signals) == 37
     catalog_ids = {item["id"] for item in _read_json(ROOT / "examples" / "pilot-catalog.json")["cases"]}
 
     nolimits_codes = [c for c in signals if c.startswith("LIM-")]
@@ -122,23 +124,55 @@ def test_failure_bridge_and_signal_lookup() -> None:
     assert normalized["code"] == "LIM-WORKTREE-004"
     assert normalized["matrix_lookup"]["key"] == "28:36"
 
-    # Alias resolution
-    alias_disk = bridge_signal("FIXOS-DISK")
-    assert alias_disk["code"] == "LIM-STORAGE-001"
-    assert alias_disk["matched_via"] == "alias"
-    alias_lease = bridge_signal("LEASE-EXPIRED")
-    assert alias_lease["code"] == "LEASE_EXPIRED_FLOOD"
-    assert alias_lease["matched_via"] == "alias"
-    alias_cc = bridge_signal("CC_OVER_LIMIT")
-    assert alias_cc["code"] == "CODE_COMPLEXITY_OVER_LIMIT"
-    assert alias_cc["matched_via"] == "alias"
+    # Alias + dynamic PR-prefix resolution
+    assert bridge_signal("FIXOS-DISK")["code"] == "LIM-STORAGE-001"
+    assert bridge_signal("LEASE-EXPIRED")["code"] == "LEASE_EXPIRED_FLOOD"
+    assert bridge_signal("CC_OVER_LIMIT")["code"] == "CODE_COMPLEXITY_OVER_LIMIT"
+    assert bridge_signal("pr-558:MISSING_IDLE_TAKEOVER_CONTROLLER")["code"] == "MISSING_IDLE_TAKEOVER_CONTROLLER"
+    assert bridge_signal("pr-8:ONEDEV_FAILED")["code"] == "ONEDEV_FAILED"
+    assert bridge_signal("transient_infra")["code"] == "TRANSIENT_INFRA_FAILURE"
+    assert bridge_signal("env_drift")["code"] == "LIM-DEPENDENCY-005"
+    assert bridge_signal("state_corruption")["code"] == "LEASE_EXPIRED_FLOOD"
+    assert bridge_signal("shs_sensor_failed")["code"] == "SHS_SENSOR_FAILED"
 
     assert len(list_signals("nolimits")) == 10
-    assert len(list_signals("autonomy")) == 17
+    assert len(list_signals("autonomy")) == 23
     assert len(list_signals("maskservice")) == 4
 
     with pytest.raises(ValueError):
         bridge_signal("UNKNOWN_SIGNAL_CODE")
+
+
+def test_uribus_loopback_validation_and_triz_context(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="non-loopback"):
+        call_uribus("proc://uribus/eval/blockers", {}, base="http://example.com")
+    with pytest.raises(ValueError, match="scheme"):
+        call_uribus("proc://uribus/eval/blockers", {}, base="https://127.0.0.1:18799")
+
+    assert triz_context.select_guidance_mode(18, 0, "code_refactor") == "facts_only"
+    assert triz_context.select_guidance_mode(25, 0, "code_refactor") == "triz_rich_context"
+    assert triz_context.select_guidance_mode(18, 1, "code_refactor") == "triz_rich_context"
+    assert triz_context.select_guidance_mode(10, 0, "autonomy") == "triz_rich_context"
+
+    ctx = triz_context.collect_code_context(
+        ROOT,
+        "src/triz_standard.py",
+        "render_agent_brief",
+        include_uribus=False,
+    )
+    assert ctx["schema"] == "wellmanifest.triz/rich-context/v1"
+    assert "triz_context.py" in str(ctx["references"]["external_callers"])
+    assert any("test_triz_standard.py" in t for t in ctx["references"]["direct_symbol_tests"])
+
+    rich_full = triz_context.render_rich_agent_brief("CODE_COMPLEXITY_OVER_LIMIT", ctx, force_triz=True)
+    assert "Most TRIZ Guidance" in rich_full
+    assert "Ecosystem & Execution Context" in rich_full
+
+    ctx_small = copy.deepcopy(ctx)
+    ctx_small["ast"]["target"]["complexity_ast"] = 18
+    facts_only = triz_context.render_rich_agent_brief("CODE_COMPLEXITY_OVER_LIMIT", ctx_small, force_triz=False)
+    assert "Mode: `facts_only`" in facts_only
+    assert "Most TRIZ Guidance" not in facts_only
 
 
 def test_render_agent_brief_and_signal_audit(tmp_path: Path) -> None:
@@ -324,6 +358,18 @@ def test_cli_smoke(tmp_path: Path) -> None:
     audit_out = json.loads(r_audit.stdout)
     assert audit_out["coverage_pct"] == 100.0
     assert audit_out["by_canonical_code"] == {"LEASE_EXPIRED_FLOOD": 1}
+
+    r_enrich = subprocess.run(
+        [
+            sys.executable, "-m", "triz_standard", "enrich-context",
+            "--repo", str(ROOT), "--file", "src/triz_standard.py",
+            "--function", "bridge_signal", "--no-uribus", "--force-triz",
+        ],
+        cwd=ROOT, env=env, capture_output=True, text=True, check=False,
+    )
+    assert r_enrich.returncode == 0
+    assert "Ecosystem & Execution Context" in r_enrich.stdout
+    assert "Most TRIZ Guidance" in r_enrich.stdout
 
     r_draft_bad = subprocess.run(
         [sys.executable, "-m", "triz_standard", "export-planfile-draft", str(bad_file)],

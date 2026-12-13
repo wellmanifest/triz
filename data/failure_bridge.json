@@ -1,6 +1,6 @@
 {
   "schema": "wellmanifest.triz/failure-bridge/v1",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "authority": "ADVISORY",
   "description": "Maps operational limits (wellmanifest/nolimits), UriBus/autonomy failure signals, and Maskservice runtime symptoms to canonical Most TRIZ contradiction-matrix cells and physical separation dimensions.",
   "signals": {
@@ -66,6 +66,9 @@
       "recommended_lane": "deterministic_repair",
       "remediation_ref": "semcod/pactfix / uv + repo-pinned .venv/bin/python",
       "summary": "Bind runtime execution conditionally to the target repository's pinned virtualenv and lockfile rather than host-global Python state.",
+      "aliases": [
+        "env_drift"
+      ],
       "related_pilots": [
         "triz-04-maskservice-domains-qualification-drift"
       ]
@@ -123,7 +126,9 @@
         "GOV-WORK-START-001",
         "GOV-TICKET-005",
         "VERIFICATION_GATE_MISSING",
-        "LOCAL_DELIVERY_PENDING"
+        "LOCAL_DELIVERY_PENDING",
+        "CODING-ALLOCATOR-ADMISSION-REQUIRED",
+        "policy_conflict"
       ],
       "related_pilots": [
         "triz-07-autonomy-coding-agent-reconciler-worktree-blindness",
@@ -139,6 +144,9 @@
       "recommended_lane": "deterministic_repair",
       "remediation_ref": "semcod/costs report + swop provider rotation",
       "summary": "Switch conditionally to cached/local probes or secondary providers under quota pressure while preserving strict verification reliability.",
+      "aliases": [
+        "auth_or_quota"
+      ],
       "related_pilots": []
     },
     "URIBUS_AUTO_RESUME_BLOCKED": {
@@ -166,7 +174,8 @@
       "summary": "Partition orphaned no-worktree leases from active delivery checkouts so cleanup does not destroy in-flight agent work.",
       "aliases": [
         "LEASE-EXPIRED",
-        "GOV-CHANGE-LEASE-001"
+        "GOV-CHANGE-LEASE-001",
+        "state_corruption"
       ],
       "related_pilots": [
         "triz-05-autonomy-fleet-stale-leases-timeout",
@@ -415,6 +424,100 @@
       "summary": "Bind live daemon code to immutable released artifacts rather than ad-hoc working directories.",
       "related_pilots": [
         "triz-04-maskservice-domains-qualification-drift"
+      ]
+    },
+    "SHS_SENSOR_FAILED": {
+      "category": "autonomy",
+      "title": "Self-healing sandbox sensor check failed in UriBus cycle",
+      "improving_parameter": 28,
+      "worsening_parameter": 25,
+      "separation_dimension": "in_time",
+      "recommended_lane": "deterministic_repair",
+      "remediation_ref": "Inspect SHS sensor failure transition and isolate flapping probe cooldowns",
+      "summary": "Separate transient sensor jitter from persistent faults via bounded retry windows and verified telemetry probes.",
+      "aliases": [
+        "shs_sensor_failed"
+      ],
+      "related_pilots": []
+    },
+    "MISSING_IDLE_TAKEOVER_CONTROLLER": {
+      "category": "autonomy",
+      "title": "PR promotion blocked by missing idle-takeover controller state",
+      "improving_parameter": 35,
+      "worsening_parameter": 36,
+      "separation_dimension": "upon_condition",
+      "recommended_lane": "autonomy_gate",
+      "remediation_ref": "Reconcile controller/idle_takeover registration cleanly before re-evaluating PR admission",
+      "summary": "Adapt PR promotion gating to verify declared controller presence cleanly instead of looping failed merge attempts.",
+      "aliases": [
+        "BLOCKED_MISSING_IDLE_TAKEOVER_CONTROLLER"
+      ],
+      "related_pilots": [
+        "triz-05-autonomy-fleet-stale-leases-timeout"
+      ]
+    },
+    "BLOCKED_CODE_CONFLICT": {
+      "category": "autonomy",
+      "title": "Pull request merge blocked by upstream base branch conflict",
+      "improving_parameter": 28,
+      "worsening_parameter": 36,
+      "separation_dimension": "in_space",
+      "recommended_lane": "code_repair",
+      "remediation_ref": "Rebase/reconcile ticket branch cleanly against current main in its isolated worktree and re-freeze head",
+      "summary": "Resolve base-branch conflicts in the owning ticket worktree and re-verify exact head before independent validation.",
+      "aliases": [
+        "MERGE_CONFLICT"
+      ],
+      "related_pilots": [
+        "triz-07-autonomy-coding-agent-reconciler-worktree-blindness"
+      ]
+    },
+    "ONEDEV_FAILED": {
+      "category": "autonomy",
+      "title": "Local OneDev exact-head verification failed for pull request",
+      "improving_parameter": 27,
+      "worsening_parameter": 36,
+      "separation_dimension": "between_whole_and_parts",
+      "recommended_lane": "code_repair",
+      "remediation_ref": "Inspect exact failed OneDev step and fix the failing module/test on the ticket worktree",
+      "summary": "Isolate the exact failing build/test unit inside the ticket branch rather than relaxing protected merge verification.",
+      "aliases": [
+        "LOCAL_VERIFY_FAILED",
+        "CI_CHECK_FAILED"
+      ],
+      "related_pilots": [
+        "triz-04-maskservice-domains-qualification-drift"
+      ]
+    },
+    "TRANSIENT_INFRA_FAILURE": {
+      "category": "autonomy",
+      "title": "Transient infrastructure / service connectivity interruption",
+      "improving_parameter": 27,
+      "worsening_parameter": 25,
+      "separation_dimension": "in_time",
+      "recommended_lane": "deterministic_repair",
+      "remediation_ref": "Apply bounded backoff and circuit-breaker verification instead of immediate defect escalation",
+      "summary": "Separate transient network/service hiccups in time using bounded retry windows before opening code tickets.",
+      "aliases": [
+        "transient_infra"
+      ],
+      "related_pilots": []
+    },
+    "CODING_EXECUTION_FAILED": {
+      "category": "autonomy",
+      "title": "Autonomous coding executor run failed verification or threw execution error",
+      "improving_parameter": 34,
+      "worsening_parameter": 36,
+      "separation_dimension": "upon_condition",
+      "recommended_lane": "code_repair",
+      "remediation_ref": "Inspect executor failure trace + enrich next retry with AST hotspots and negative memory",
+      "summary": "Switch failing code repair runs from blind retry to structured AST + TRIZ + negative-memory context.",
+      "aliases": [
+        "CODING-EXECUTION-FAILED",
+        "code_defect"
+      ],
+      "related_pilots": [
+        "triz-07-autonomy-coding-agent-reconciler-worktree-blindness"
       ]
     }
   }

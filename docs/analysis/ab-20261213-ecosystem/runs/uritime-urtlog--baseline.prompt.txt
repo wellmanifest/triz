@@ -1,0 +1,12 @@
+Work only inside the current worktree directory. Do not commit, push, or modify files outside it.
+
+Ticket ECO-URTLOG-CC (uritime/urtlog):
+Reduce cyclomatic complexity of `grants_from_approved_decisions` in `src/urtlog/tellmesh_decisions.py` from CC=56 to at most 15 by extracting cohesive helper functions without altering TellMesh grant validation or decision contracts.
+
+Target file: `src/urtlog/tellmesh_decisions.py`
+Target function: `grants_from_approved_decisions` (must achieve cyclomatic complexity <= 15, and avoid pushing complexity > 15 into any new/modified helper function).
+Verify before finishing:
+  /home/tom/.pyenv/versions/3.12.0/bin/python3 -c "import pathlib; from radon.complexity import cc_visit; bs=[b for b in cc_visit(pathlib.Path('src/urtlog/tellmesh_decisions.py').read_text()) if b.name=='grants_from_approved_decisions']; print([(b.name, b.complexity) for b in bs]); assert bs and bs[0].complexity <= 15"
+  PYTHONPATH=src /home/tom/github/uritime/urtlog/.venv/bin/python -m pytest -p no:wellmanifest_governance tests/test_tellmesh_decisions.py tests/test_tellmesh_resources.py -q
+
+Do not modify test files. Reply exactly DONE when verification passes.

@@ -1,0 +1,12 @@
+Work only inside the current worktree directory. Do not commit, push, or modify files outside it.
+
+Ticket ECO-BOTTLENECKS-CC (semcod/bottlenecks):
+Reduce cyclomatic complexity of `analyze_metrics` in `src/bottlenecks/system.py` from CC=26 to at most 15 by extracting cohesive helper functions. Preserve exact Report fields, bottleneck types, severity thresholds, and CLI/architecture tests.
+
+Target file: `src/bottlenecks/system.py`
+Target function: `analyze_metrics` (must achieve cyclomatic complexity <= 15, and avoid pushing complexity > 15 into any new/modified helper function).
+Verify before finishing:
+  /home/tom/.pyenv/versions/3.12.0/bin/python3 -c "import pathlib; from radon.complexity import cc_visit; bs=[b for b in cc_visit(pathlib.Path('src/bottlenecks/system.py').read_text()) if b.name=='analyze_metrics']; print([(b.name, b.complexity) for b in bs]); assert bs and bs[0].complexity <= 15"
+  PYTHONPATH=src /home/tom/github/semcod/bottlenecks/.venv/bin/python -m pytest -p no:wellmanifest_governance tests/test_architecture.py tests/test_bottlenecks.py -q
+
+Do not modify test files. Reply exactly DONE when verification passes.
