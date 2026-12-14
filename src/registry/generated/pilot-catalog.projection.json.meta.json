@@ -1,0 +1,23 @@
+{
+  "artifactSha256": "sha256:e9ccad03928ddc2252c4f7c1f33036a9ca7ee9f60503ac9b70a99d9e4d3e376b",
+  "entryCount": 10,
+  "extraArtifacts": [
+    {
+      "artifactSha256": "sha256:d27139df0987389d0d604ff3bb820ad925162705b661535848d786e01013a441",
+      "format": "toon@1",
+      "path": "src/registry/generated/pilot-catalog.toon"
+    }
+  ],
+  "generator": {
+    "name": "wellmanifest-registry",
+    "version": "0.1.0"
+  },
+  "projectionId": "PILOT_CATALOG_V1",
+  "schema": "wellmanifest.registry/sidecar/v1",
+  "semanticSha256": "sha256:bb5be9562e4426dd947a0b068b9270efc75de4ab64845babb7f009004ded8252",
+  "source": "src/registry/pilot-catalog.registry.policy",
+  "specSha256": "sha256:3550198b745e6fc5b9477823f10b64cd4a5dd0a3b6db623532adc1855c76a08f",
+  "target": "src/registry/generated/pilot-catalog.projection.json",
+  "targetFormat": "repo-json@1",
+  "targetSchema": "wellmanifest.poa/registry/v1"
+}
