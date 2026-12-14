@@ -1,0 +1,134 @@
+{
+  "authority": "catalog_only_no_execution_grant",
+  "entries": [
+    {
+      "content_sha256": "sha256:9510e8c8715447594517d55ba15d94476b29fc003d321ce8cdaa2c64ac2bfeb7",
+      "effects": [
+        "read"
+      ],
+      "id": "triz-00-portable-table",
+      "repository": "wellmanifest/triz",
+      "source_id": "PILOT_CASES",
+      "source_kind": "poa-process",
+      "source_path": "examples/pilot-catalog.json",
+      "uri": "poa-process://triz-00-portable-table"
+    },
+    {
+      "content_sha256": "sha256:9510e8c8715447594517d55ba15d94476b29fc003d321ce8cdaa2c64ac2bfeb7",
+      "effects": [
+        "read"
+      ],
+      "id": "triz-01-maskservice-stacknet-ui-latency",
+      "repository": "maskservice/stacknet",
+      "source_id": "PILOT_CASES",
+      "source_kind": "poa-process",
+      "source_path": "examples/pilot-catalog.json",
+      "uri": "poa-process://triz-01-maskservice-stacknet-ui-latency"
+    },
+    {
+      "content_sha256": "sha256:9510e8c8715447594517d55ba15d94476b29fc003d321ce8cdaa2c64ac2bfeb7",
+      "effects": [
+        "read"
+      ],
+      "id": "triz-02-maskservice-c2004-lp-calibration-cache",
+      "repository": "maskservice/c2004",
+      "source_id": "PILOT_CASES",
+      "source_kind": "poa-process",
+      "source_path": "examples/pilot-catalog.json",
+      "uri": "poa-process://triz-02-maskservice-c2004-lp-calibration-cache"
+    },
+    {
+      "content_sha256": "sha256:9510e8c8715447594517d55ba15d94476b29fc003d321ce8cdaa2c64ac2bfeb7",
+      "effects": [
+        "read"
+      ],
+      "id": "triz-03-maskservice-firmware-flash-dev-vs-prod",
+      "repository": "maskservice/stacknet, maskservice/displaynet, maskservice/fleet",
+      "source_id": "PILOT_CASES",
+      "source_kind": "poa-process",
+      "source_path": "examples/pilot-catalog.json",
+      "uri": "poa-process://triz-03-maskservice-firmware-flash-dev-vs-prod"
+    },
+    {
+      "content_sha256": "sha256:9510e8c8715447594517d55ba15d94476b29fc003d321ce8cdaa2c64ac2bfeb7",
+      "effects": [
+        "read"
+      ],
+      "id": "triz-04-maskservice-domains-qualification-drift",
+      "repository": "maskservice/domains",
+      "source_id": "PILOT_CASES",
+      "source_kind": "poa-process",
+      "source_path": "examples/pilot-catalog.json",
+      "uri": "poa-process://triz-04-maskservice-domains-qualification-drift"
+    },
+    {
+      "content_sha256": "sha256:9510e8c8715447594517d55ba15d94476b29fc003d321ce8cdaa2c64ac2bfeb7",
+      "effects": [
+        "read"
+      ],
+      "id": "triz-05-autonomy-fleet-stale-leases-timeout",
+      "repository": "subactor/coding-agent, uri-pot/uritask",
+      "source_id": "PILOT_CASES",
+      "source_kind": "poa-process",
+      "source_path": "examples/pilot-catalog.json",
+      "uri": "poa-process://triz-05-autonomy-fleet-stale-leases-timeout"
+    },
+    {
+      "content_sha256": "sha256:9510e8c8715447594517d55ba15d94476b29fc003d321ce8cdaa2c64ac2bfeb7",
+      "effects": [
+        "read"
+      ],
+      "id": "triz-06-autonomy-tellmesh-strict-csp-vs-interactive-ui",
+      "repository": "tellmesh/tellmesh-com",
+      "source_id": "PILOT_CASES",
+      "source_kind": "poa-process",
+      "source_path": "examples/pilot-catalog.json",
+      "uri": "poa-process://triz-06-autonomy-tellmesh-strict-csp-vs-interactive-ui"
+    },
+    {
+      "content_sha256": "sha256:9510e8c8715447594517d55ba15d94476b29fc003d321ce8cdaa2c64ac2bfeb7",
+      "effects": [
+        "read"
+      ],
+      "id": "triz-07-autonomy-coding-agent-reconciler-worktree-blindness",
+      "repository": "subactor/coding-agent",
+      "source_id": "PILOT_CASES",
+      "source_kind": "poa-process",
+      "source_path": "examples/pilot-catalog.json",
+      "uri": "poa-process://triz-07-autonomy-coding-agent-reconciler-worktree-blindness"
+    },
+    {
+      "content_sha256": "sha256:9510e8c8715447594517d55ba15d94476b29fc003d321ce8cdaa2c64ac2bfeb7",
+      "effects": [
+        "read"
+      ],
+      "id": "triz-08-autonomy-willman-observation-awaiting-rule-backlog",
+      "repository": "heyasa/willman",
+      "source_id": "PILOT_CASES",
+      "source_kind": "poa-process",
+      "source_path": "examples/pilot-catalog.json",
+      "uri": "poa-process://triz-08-autonomy-willman-observation-awaiting-rule-backlog"
+    },
+    {
+      "content_sha256": "sha256:9510e8c8715447594517d55ba15d94476b29fc003d321ce8cdaa2c64ac2bfeb7",
+      "effects": [
+        "read"
+      ],
+      "id": "triz-09-autonomy-coding-agent-orphan-project-jobs",
+      "repository": "subactor/platform",
+      "source_id": "PILOT_CASES",
+      "source_kind": "poa-process",
+      "source_path": "examples/pilot-catalog.json",
+      "uri": "poa-process://triz-09-autonomy-coding-agent-orphan-project-jobs"
+    }
+  ],
+  "entry_count": 10,
+  "generated_by": "wellmanifest-registry/0.1.0",
+  "grants_execution_authority": false,
+  "projection_id": "PILOT_CATALOG_V1",
+  "schema": "wellmanifest.registry/projection/v1",
+  "source_dsl": "src/registry/pilot-catalog.registry.policy",
+  "spec_sha256": "sha256:3550198b745e6fc5b9477823f10b64cd4a5dd0a3b6db623532adc1855c76a08f",
+  "target_schema": "wellmanifest.poa/registry/v1",
+  "ttl": null
+}

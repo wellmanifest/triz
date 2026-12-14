@@ -1,0 +1,12 @@
+# wellmanifest.registry/toon@1 projection=PILOT_CATALOG_V1 schema=wellmanifest.poa/registry/v1
+entries[10]{id,uri,source_kind,effects}:
+  triz-00-portable-table,poa-process://triz-00-portable-table,poa-process,read
+  triz-01-maskservice-stacknet-ui-latency,poa-process://triz-01-maskservice-stacknet-ui-latency,poa-process,read
+  triz-02-maskservice-c2004-lp-calibration-cache,poa-process://triz-02-maskservice-c2004-lp-calibration-cache,poa-process,read
+  triz-03-maskservice-firmware-flash-dev-vs-prod,poa-process://triz-03-maskservice-firmware-flash-dev-vs-prod,poa-process,read
+  triz-04-maskservice-domains-qualification-drift,poa-process://triz-04-maskservice-domains-qualification-drift,poa-process,read
+  triz-05-autonomy-fleet-stale-leases-timeout,poa-process://triz-05-autonomy-fleet-stale-leases-timeout,poa-process,read
+  triz-06-autonomy-tellmesh-strict-csp-vs-interactive-ui,poa-process://triz-06-autonomy-tellmesh-strict-csp-vs-interactive-ui,poa-process,read
+  triz-07-autonomy-coding-agent-reconciler-worktree-blindness,poa-process://triz-07-autonomy-coding-agent-reconciler-worktree-blindness,poa-process,read
+  triz-08-autonomy-willman-observation-awaiting-rule-backlog,poa-process://triz-08-autonomy-willman-observation-awaiting-rule-backlog,poa-process,read
+  triz-09-autonomy-coding-agent-orphan-project-jobs,poa-process://triz-09-autonomy-coding-agent-orphan-project-jobs,poa-process,read
