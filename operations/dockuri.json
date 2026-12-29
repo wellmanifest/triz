@@ -1,0 +1,160 @@
+{
+  "schema": "wellmanifest.dockuri/manifest/v1",
+  "app": "wellmanifest-triz",
+  "repository": "https://github.com/wellmanifest/triz",
+  "authority": "catalog_only_no_execution_grant",
+  "grants_execution_authority": false,
+  "operations": [
+    {
+      "id": "lookup_triz_contradiction",
+      "name": "lookup_triz_contradiction",
+      "uri": "proc://wellmanifest-triz/lookup-contradiction/v1",
+      "desc": "Resolve an improving and worsening parameter pair (1..39) across the Altshuller contradiction matrix without mutating state or granting authority.",
+      "effects": ["pure"],
+      "runtimeRef": "src/triz_standard.py:lookup_contradiction",
+      "tags": ["triz", "contradiction", "matrix", "advisory"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["improving", "worsening"],
+        "properties": {
+          "improving": {"type": "integer", "minimum": 1, "maximum": 39},
+          "worsening": {"type": "integer", "minimum": 1, "maximum": 39}
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": ["schema", "principle_ids", "authority"],
+        "properties": {
+          "schema": {"const": "wellmanifest.triz/lookup/v1"},
+          "principle_ids": {"type": "array", "items": {"type": "integer"}},
+          "authority": {"const": "ADVISORY"}
+        }
+      }
+    },
+    {
+      "id": "recommend_triz_separation",
+      "name": "recommend_triz_separation",
+      "uri": "proc://wellmanifest-triz/recommend-separation/v1",
+      "desc": "Return physical contradiction separation rules and mapped TRIZ principles read-only without granting authority.",
+      "effects": ["pure"],
+      "runtimeRef": "src/triz_standard.py:recommend_separation",
+      "tags": ["triz", "separation", "advisory"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["dimension"],
+        "properties": {
+          "dimension": {
+            "type": "string",
+            "enum": ["in_time", "in_space", "upon_condition", "between_whole_and_parts"]
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": ["schema", "authority"],
+        "properties": {
+          "schema": {"const": "wellmanifest.triz/separation/v1"},
+          "authority": {"const": "ADVISORY"}
+        }
+      }
+    },
+    {
+      "id": "validate_triz_case",
+      "name": "validate_triz_case",
+      "uri": "proc://wellmanifest-triz/validate-case/v1",
+      "desc": "Validate a TRIZ case document against wellmanifest.triz/case/v1 fail-closed without mutating state or granting authority.",
+      "effects": ["pure"],
+      "runtimeRef": "src/triz_standard.py:validate_case",
+      "tags": ["triz", "case", "validate"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["document"],
+        "properties": {
+          "document": {"type": "object"}
+        }
+      },
+      "outputSchema": {
+        "type": "array",
+        "items": {"type": "object"}
+      }
+    },
+    {
+      "id": "list_triz_signals",
+      "name": "list_triz_signals",
+      "uri": "proc://wellmanifest-triz/list-signals/v1",
+      "desc": "List canonical TRIZ failure-bridge signal entries, optionally filtered by category, read-only.",
+      "effects": ["pure"],
+      "runtimeRef": "src/triz_standard.py:list_signals",
+      "tags": ["triz", "signals", "catalog"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {
+          "category": {"type": ["string", "null"]}
+        }
+      },
+      "outputSchema": {
+        "type": "array",
+        "items": {"type": "object"}
+      }
+    },
+    {
+      "id": "bridge_triz_signal",
+      "name": "bridge_triz_signal",
+      "uri": "proc://wellmanifest-triz/bridge-signal/v1",
+      "desc": "Map an operational limit or failure code to advisory TRIZ contradiction and separation guidance read-only.",
+      "effects": ["pure"],
+      "runtimeRef": "src/triz_standard.py:bridge_signal",
+      "tags": ["triz", "signals", "bridge", "advisory"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["code"],
+        "properties": {
+          "code": {"type": "string", "minLength": 1}
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": ["schema", "authority"],
+        "properties": {
+          "schema": {"const": "wellmanifest.triz/signal-bridge/v1"},
+          "authority": {"const": "ADVISORY"}
+        }
+      }
+    },
+    {
+      "id": "audit_triz_signal_stream",
+      "name": "audit_triz_signal_stream",
+      "uri": "proc://wellmanifest-triz/audit-signal-stream/v1",
+      "desc": "Compute TRIZ mapping coverage, lanes, contradictions, and top principles for a stream of signal codes read-only.",
+      "effects": ["pure"],
+      "runtimeRef": "src/triz_standard.py:audit_signal_stream",
+      "tags": ["triz", "signals", "audit", "advisory"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["codes"],
+        "properties": {
+          "codes": {"type": "array", "items": {"type": "string"}},
+          "states": {"type": ["array", "null"], "items": {"type": "string"}}
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": ["schema", "authority", "total", "mapped_count", "unmapped_count"],
+        "properties": {
+          "schema": {"const": "wellmanifest.triz/signal-audit/v1"},
+          "authority": {"const": "ADVISORY"},
+          "total": {"type": "integer", "minimum": 0},
+          "mapped_count": {"type": "integer", "minimum": 0},
+          "unmapped_count": {"type": "integer", "minimum": 0}
+        }
+      }
+    }
+  ]
+}
