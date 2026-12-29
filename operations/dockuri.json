@@ -24,11 +24,89 @@
       },
       "outputSchema": {
         "type": "object",
-        "required": ["schema", "principle_ids", "authority"],
+        "additionalProperties": false,
+        "required": [
+          "schema",
+          "key",
+          "edition",
+          "improving",
+          "worsening",
+          "found_in_matrix",
+          "principle_ids",
+          "principles",
+          "authority"
+        ],
         "properties": {
           "schema": {"const": "wellmanifest.triz/lookup/v1"},
+          "key": {"type": "string", "minLength": 1},
+          "edition": {"type": ["string", "null"]},
+          "improving": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "name_en",
+              "name_pl",
+              "category",
+              "hardware_meaning",
+              "software_autonomy_meaning"
+            ],
+            "properties": {
+              "id": {"type": "integer", "minimum": 1, "maximum": 39},
+              "name_en": {"type": "string"},
+              "name_pl": {"type": "string"},
+              "category": {"type": "string"},
+              "hardware_meaning": {"type": "string"},
+              "software_autonomy_meaning": {"type": "string"}
+            }
+          },
+          "worsening": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "name_en",
+              "name_pl",
+              "category",
+              "hardware_meaning",
+              "software_autonomy_meaning"
+            ],
+            "properties": {
+              "id": {"type": "integer", "minimum": 1, "maximum": 39},
+              "name_en": {"type": "string"},
+              "name_pl": {"type": "string"},
+              "category": {"type": "string"},
+              "hardware_meaning": {"type": "string"},
+              "software_autonomy_meaning": {"type": "string"}
+            }
+          },
+          "found_in_matrix": {"type": "boolean"},
           "principle_ids": {"type": "array", "items": {"type": "integer"}},
-          "authority": {"const": "ADVISORY"}
+          "principles": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "name_en",
+                "name_pl",
+                "summary_pl",
+                "hardware_pattern",
+                "software_pattern"
+              ],
+              "properties": {
+                "id": {"type": "integer"},
+                "name_en": {"type": "string"},
+                "name_pl": {"type": "string"},
+                "summary_pl": {"type": "string"},
+                "hardware_pattern": {"type": "string"},
+                "software_pattern": {"type": "string"}
+              }
+            }
+          },
+          "authority": {"const": "ADVISORY"},
+          "suggested_separations": {"type": "array", "items": {"type": "string"}}
         }
       }
     },
@@ -53,9 +131,51 @@
       },
       "outputSchema": {
         "type": "object",
-        "required": ["schema", "authority"],
+        "additionalProperties": false,
+        "required": [
+          "schema",
+          "dimension",
+          "name_en",
+          "name_pl",
+          "summary_pl",
+          "recommended_principles",
+          "hardware_example",
+          "software_example",
+          "principles",
+          "authority"
+        ],
         "properties": {
           "schema": {"const": "wellmanifest.triz/separation/v1"},
+          "dimension": {"type": "string"},
+          "name_en": {"type": "string"},
+          "name_pl": {"type": "string"},
+          "summary_pl": {"type": "string"},
+          "recommended_principles": {"type": "array", "items": {"type": "integer"}},
+          "hardware_example": {"type": "string"},
+          "software_example": {"type": "string"},
+          "principles": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "name_en",
+                "name_pl",
+                "summary_pl",
+                "hardware_pattern",
+                "software_pattern"
+              ],
+              "properties": {
+                "id": {"type": "integer"},
+                "name_en": {"type": "string"},
+                "name_pl": {"type": "string"},
+                "summary_pl": {"type": "string"},
+                "hardware_pattern": {"type": "string"},
+                "software_pattern": {"type": "string"}
+              }
+            }
+          },
           "authority": {"const": "ADVISORY"}
         }
       }
@@ -78,7 +198,16 @@
       },
       "outputSchema": {
         "type": "array",
-        "items": {"type": "object"}
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["code", "message", "path"],
+          "properties": {
+            "code": {"type": "string", "minLength": 1},
+            "message": {"type": "string", "minLength": 1},
+            "path": {"type": "string"}
+          }
+        }
       }
     },
     {
@@ -99,7 +228,34 @@
       },
       "outputSchema": {
         "type": "array",
-        "items": {"type": "object"}
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "code",
+            "category",
+            "title",
+            "improving_parameter",
+            "worsening_parameter",
+            "separation_dimension",
+            "recommended_lane",
+            "remediation_ref",
+            "aliases",
+            "related_pilots"
+          ],
+          "properties": {
+            "code": {"type": "string", "minLength": 1},
+            "category": {"type": "string"},
+            "title": {"type": "string"},
+            "improving_parameter": {"type": "integer"},
+            "worsening_parameter": {"type": "integer"},
+            "separation_dimension": {"type": "string"},
+            "recommended_lane": {"type": "string"},
+            "remediation_ref": {"type": "string"},
+            "aliases": {"type": "array", "items": {"type": "string"}},
+            "related_pilots": {"type": "array", "items": {"type": "string"}}
+          }
+        }
       }
     },
     {
@@ -120,9 +276,172 @@
       },
       "outputSchema": {
         "type": "object",
-        "required": ["schema", "authority"],
+        "additionalProperties": false,
+        "required": [
+          "schema",
+          "code",
+          "input_code",
+          "matched_via",
+          "aliases",
+          "category",
+          "title",
+          "recommended_lane",
+          "remediation_ref",
+          "summary",
+          "related_pilots",
+          "matrix_lookup",
+          "physical_separation",
+          "authority"
+        ],
         "properties": {
           "schema": {"const": "wellmanifest.triz/signal-bridge/v1"},
+          "code": {"type": "string", "minLength": 1},
+          "input_code": {"type": "string"},
+          "matched_via": {"type": "string"},
+          "aliases": {"type": "array", "items": {"type": "string"}},
+          "category": {"type": "string"},
+          "title": {"type": "string"},
+          "recommended_lane": {"type": "string"},
+          "remediation_ref": {"type": "string"},
+          "summary": {"type": "string"},
+          "related_pilots": {"type": "array", "items": {"type": "string"}},
+          "matrix_lookup": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "schema",
+              "key",
+              "edition",
+              "improving",
+              "worsening",
+              "found_in_matrix",
+              "principle_ids",
+              "principles",
+              "authority"
+            ],
+            "properties": {
+              "schema": {"const": "wellmanifest.triz/lookup/v1"},
+              "key": {"type": "string", "minLength": 1},
+              "edition": {"type": ["string", "null"]},
+              "improving": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "id",
+                  "name_en",
+                  "name_pl",
+                  "category",
+                  "hardware_meaning",
+                  "software_autonomy_meaning"
+                ],
+                "properties": {
+                  "id": {"type": "integer", "minimum": 1, "maximum": 39},
+                  "name_en": {"type": "string"},
+                  "name_pl": {"type": "string"},
+                  "category": {"type": "string"},
+                  "hardware_meaning": {"type": "string"},
+                  "software_autonomy_meaning": {"type": "string"}
+                }
+              },
+              "worsening": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "id",
+                  "name_en",
+                  "name_pl",
+                  "category",
+                  "hardware_meaning",
+                  "software_autonomy_meaning"
+                ],
+                "properties": {
+                  "id": {"type": "integer", "minimum": 1, "maximum": 39},
+                  "name_en": {"type": "string"},
+                  "name_pl": {"type": "string"},
+                  "category": {"type": "string"},
+                  "hardware_meaning": {"type": "string"},
+                  "software_autonomy_meaning": {"type": "string"}
+                }
+              },
+              "found_in_matrix": {"type": "boolean"},
+              "principle_ids": {"type": "array", "items": {"type": "integer"}},
+              "principles": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "id",
+                    "name_en",
+                    "name_pl",
+                    "summary_pl",
+                    "hardware_pattern",
+                    "software_pattern"
+                  ],
+                  "properties": {
+                    "id": {"type": "integer"},
+                    "name_en": {"type": "string"},
+                    "name_pl": {"type": "string"},
+                    "summary_pl": {"type": "string"},
+                    "hardware_pattern": {"type": "string"},
+                    "software_pattern": {"type": "string"}
+                  }
+                }
+              },
+              "authority": {"const": "ADVISORY"},
+              "suggested_separations": {"type": "array", "items": {"type": "string"}}
+            }
+          },
+          "physical_separation": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "schema",
+              "dimension",
+              "name_en",
+              "name_pl",
+              "summary_pl",
+              "recommended_principles",
+              "hardware_example",
+              "software_example",
+              "principles",
+              "authority"
+            ],
+            "properties": {
+              "schema": {"const": "wellmanifest.triz/separation/v1"},
+              "dimension": {"type": "string"},
+              "name_en": {"type": "string"},
+              "name_pl": {"type": "string"},
+              "summary_pl": {"type": "string"},
+              "recommended_principles": {"type": "array", "items": {"type": "integer"}},
+              "hardware_example": {"type": "string"},
+              "software_example": {"type": "string"},
+              "principles": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "id",
+                    "name_en",
+                    "name_pl",
+                    "summary_pl",
+                    "hardware_pattern",
+                    "software_pattern"
+                  ],
+                  "properties": {
+                    "id": {"type": "integer"},
+                    "name_en": {"type": "string"},
+                    "name_pl": {"type": "string"},
+                    "summary_pl": {"type": "string"},
+                    "hardware_pattern": {"type": "string"},
+                    "software_pattern": {"type": "string"}
+                  }
+                }
+              },
+              "authority": {"const": "ADVISORY"}
+            }
+          },
           "authority": {"const": "ADVISORY"}
         }
       }
@@ -146,13 +465,54 @@
       },
       "outputSchema": {
         "type": "object",
-        "required": ["schema", "authority", "total", "mapped_count", "unmapped_count"],
+        "additionalProperties": false,
+        "required": [
+          "schema",
+          "authority",
+          "total",
+          "distinct_raw_codes",
+          "mapped_count",
+          "unmapped_count",
+          "coverage_pct",
+          "unmapped_codes",
+          "by_canonical_code",
+          "by_lane",
+          "by_contradiction",
+          "by_state",
+          "top_principles"
+        ],
         "properties": {
           "schema": {"const": "wellmanifest.triz/signal-audit/v1"},
           "authority": {"const": "ADVISORY"},
           "total": {"type": "integer", "minimum": 0},
+          "distinct_raw_codes": {"type": "integer", "minimum": 0},
           "mapped_count": {"type": "integer", "minimum": 0},
-          "unmapped_count": {"type": "integer", "minimum": 0}
+          "unmapped_count": {"type": "integer", "minimum": 0},
+          "coverage_pct": {"type": "number", "minimum": 0},
+          "unmapped_codes": {
+            "type": "object",
+            "additionalProperties": {"type": "integer", "minimum": 0}
+          },
+          "by_canonical_code": {
+            "type": "object",
+            "additionalProperties": {"type": "integer", "minimum": 0}
+          },
+          "by_lane": {
+            "type": "object",
+            "additionalProperties": {"type": "integer", "minimum": 0}
+          },
+          "by_contradiction": {
+            "type": "object",
+            "additionalProperties": {"type": "integer", "minimum": 0}
+          },
+          "by_state": {
+            "type": "object",
+            "additionalProperties": {"type": "integer", "minimum": 0}
+          },
+          "top_principles": {
+            "type": "object",
+            "additionalProperties": {"type": "integer", "minimum": 0}
+          }
         }
       }
     }

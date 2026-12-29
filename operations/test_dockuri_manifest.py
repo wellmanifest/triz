@@ -118,6 +118,111 @@ class TrizDockuriManifestTests(unittest.TestCase):
         self.assertEqual(audited["mapped_count"], 1)
         self.assertEqual(audited["unmapped_count"], 1)
 
+    def test_all_output_schemas_are_closed_and_match_live_shapes(self) -> None:
+        manifest = _load_strict(MANIFEST_PATH)
+        by_id = {op["id"]: op["outputSchema"] for op in manifest["operations"]}
+        for op_id, schema in by_id.items():
+            self._assert_closed_output_schema(schema, op_id)
+
+        module = _load_module_from_path("src/triz_standard.py")
+        self._assert_matches_schema(
+            module.lookup_contradiction(1, 2),
+            by_id["lookup_triz_contradiction"],
+            "lookup_miss",
+        )
+        self._assert_matches_schema(
+            module.lookup_contradiction(1, 26),
+            by_id["lookup_triz_contradiction"],
+            "lookup_hit",
+        )
+        self._assert_matches_schema(
+            module.recommend_separation("in_time"),
+            by_id["recommend_triz_separation"],
+            "separation",
+        )
+        findings = module.validate_case({})
+        self.assertTrue(findings)
+        self._assert_matches_schema(findings, by_id["validate_triz_case"], "validate_case")
+
+        signals = module.list_signals()
+        self.assertTrue(signals)
+        self._assert_matches_schema(signals, by_id["list_triz_signals"], "list_signals")
+
+        sig_code = signals[0]["code"]
+        self._assert_matches_schema(
+            module.bridge_signal(sig_code),
+            by_id["bridge_triz_signal"],
+            "bridge_signal",
+        )
+        self._assert_matches_schema(
+            module.audit_signal_stream([sig_code, "UNKNOWN-SYNTHETIC-999"]),
+            by_id["audit_triz_signal_stream"],
+            "audit_signal_stream",
+        )
+
+    def _assert_closed_output_schema(self, schema: dict, context: str) -> None:
+        self.assertIsInstance(schema, dict, context)
+        if "const" in schema or "enum" in schema:
+            return
+        schema_type = schema.get("type")
+        if schema_type == "object":
+            props = schema.get("properties")
+            additional = schema.get("additionalProperties")
+            if isinstance(props, dict) and props:
+                self.assertIs(additional, False, f"{context}: object must close extra keys")
+                for key, sub in props.items():
+                    self._assert_closed_output_schema(sub, f"{context}.{key}")
+            else:
+                self.assertIsInstance(additional, dict, f"{context}: bare object forbidden")
+                self._assert_closed_output_schema(additional, f"{context}.additionalProperties")
+        elif schema_type == "array":
+            items = schema.get("items")
+            self.assertIsInstance(items, dict, f"{context}: array items required")
+            self._assert_closed_output_schema(items, f"{context}.items")
+        elif isinstance(schema_type, list):
+            for entry in schema_type:
+                self.assertIn(
+                    entry, {"string", "integer", "number", "boolean", "null", "object", "array"}
+                )
+        else:
+            self.assertIn(schema_type, {"string", "integer", "number", "boolean", "null"}, context)
+
+    def _assert_matches_schema(self, value: object, schema: dict, context: str) -> None:
+        if "const" in schema:
+            self.assertEqual(value, schema["const"], context)
+            return
+        schema_type = schema.get("type")
+        allowed = schema_type if isinstance(schema_type, list) else [schema_type]
+        if value is None:
+            self.assertIn("null", allowed, context)
+            return
+        if "boolean" in allowed and isinstance(value, bool):
+            return
+        if "integer" in allowed and type(value) is int:
+            return
+        if "number" in allowed and not isinstance(value, bool) and isinstance(value, (int, float)):
+            return
+        if "string" in allowed and isinstance(value, str):
+            return
+        if "array" in allowed and isinstance(value, list):
+            for idx, item in enumerate(value):
+                self._assert_matches_schema(item, schema["items"], f"{context}[{idx}]")
+            return
+        if "object" in allowed and isinstance(value, dict):
+            props = schema.get("properties")
+            if isinstance(props, dict) and props:
+                required = set(schema.get("required", []))
+                self.assertTrue(required.issubset(value.keys()), f"{context}: missing required")
+                self.assertTrue(set(value.keys()).issubset(props.keys()), f"{context}: extra keys")
+                for key, item in value.items():
+                    self._assert_matches_schema(item, props[key], f"{context}.{key}")
+            else:
+                add_schema = schema["additionalProperties"]
+                for key, item in value.items():
+                    self._assert_matches_schema(item, add_schema, f"{context}.{key}")
+            return
+        self.fail(f"{context}: value {value!r} does not match {schema!r}")
+
 
 if __name__ == "__main__":
     unittest.main()
