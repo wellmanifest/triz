@@ -1,0 +1,86 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-006",
+  "summary": "Close typed outputSchema definitions in operations/dockuri.json",
+  "workstream": "integration",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P1",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-006/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "operations/dockuri.json",
+    "operations/test_dockuri_manifest.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "a78c591d83429f157dcee71cc759adc6f2d92d37",
+    "targetBranch": "main",
+    "outcome": "Close all 6 outputSchema definitions in operations/dockuri.json (eliminating all 4 openObject and 2 openArray classifications surfaced by CoTutorial 04be0a6) and add recursive closure + live shape assertions in operations/test_dockuri_manifest.py.",
+    "nonGoals": [
+      "Do not modify operation IDs, URIs, effects, runtimeRef, inputSchema, or grants_execution_authority: false.",
+      "Do not modify source modules under src/."
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 15,
+    "budgets": {
+      "maxImplementationFiles": 2,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Replace openObject and openArray outputSchemas in operations/dockuri.json with closed Draft-compatible schemas matching live return values of src/triz_standard.py without modifying runtime code.",
+      "components": [
+        {
+          "name": "triz-dockuri-manifest",
+          "paths": [
+            "operations/dockuri.json",
+            "operations/test_dockuri_manifest.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "Tighten outputSchema for all 6 read-only operations in operations/dockuri.json to closed typed schemas."
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the merge commit."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s operations -p '*test*.py' -q",
+          "PYTHONDONTWRITEBYTECODE=1 pytest -q tests/"
+        ],
+        "evidence": "All 3 manifest tests (including recursive closure and live shape checks) and 12 pytest tests pass."
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "PYTHONDONTWRITEBYTECODE=1 ruff check operations/test_dockuri_manifest.py",
+          "PYTHONDONTWRITEBYTECODE=1 ./project/governance-check.sh",
+          "PYTHONDONTWRITEBYTECODE=1 wellman check"
+        ],
+        "evidence": "ruff passes, GOV-PASS (0 errors), and wellman check passes (0 errors)."
+      }
+    ]
+  }
+}
